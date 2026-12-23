@@ -28,7 +28,7 @@ export default function Priorities() {
   const select = (id: number) => { setChosen(id); if (window.innerWidth < 1100) requestAnimationFrame(() => document.getElementById('explanation')?.scrollIntoView()) }
   return (
     <Page title="Priorities" intro="The system recommends a priority and shows how it was reached. You decide whether to use it."
-      action={waiting.length ? <Button busy={busy} onClick={() => scoreAll(waiting)}><Spark />Score {plural(waiting.length, 'validated request')}</Button> : <Link className="btn" to="/scenarios">Plan a budget</Link>}>
+      action={waiting.length ? <Button busy={busy} onClick={() => scoreAll(waiting)}>Score {plural(waiting.length, 'validated request')}</Button> : <Link className="btn" to="/scenarios">Plan a budget</Link>}>
       <ErrorNotice error={error} />
       {message && <Notice kind="success">{message}</Notice>}
       {old.length > 0 && <Notice title={`${plural(old.length, 'score')} on this page ${old.length === 1 ? 'is' : 'are'} out of date`} action={<div><Button kind="secondary" busy={busy} onClick={() => scoreAll(old)}>Score {old.length === 1 ? 'it' : 'them'} again</Button></div>}>

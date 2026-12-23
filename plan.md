@@ -2,7 +2,7 @@
 
 **AI Community Resource Allocation System**
 
-**Status:** plan only, no app code written yet
+**Status:** built on 23 December 2026. See `docs/status.md` for what is left, and `docs/change-log.md` for differences from this plan
 **Date:** 23 December 2026
 **Source:** the group's Software Project Proposal, plus the gap fixes agreed afterwards
 **Team:** Mohamed Boumlak, Islam Mahidul, Zeinab Habib Hassan, Hussein Shafeeq, Salauddin Bokhari

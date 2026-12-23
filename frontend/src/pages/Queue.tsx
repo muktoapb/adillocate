@@ -4,7 +4,7 @@ import { api } from '../api/client'
 import { useAction, useLoad } from '../api/hooks'
 import type { Reference, RequestList } from '../api/types'
 import { Page } from '../components/Page'
-import { Button, Empty, ErrorNotice, Load, Notice, Pager, Select, Spark, Status, STATUSES, statusText, TextField } from '../components/ui'
+import { Button, Empty, ErrorNotice, Load, Notice, Pager, Select, Status, STATUSES, statusText, TextField } from '../components/ui'
 import { amount, date, plural } from '../format'
 import { useDebounced } from './useDebounced'
 
@@ -61,7 +61,7 @@ export default function Queue() {
                 <p className="caption">{picked.length ? `${plural(picked.length, 'validated request')} selected` : 'Select validated requests to score them together.'}</p>
                 <div className="row">
                   <Button kind="quiet" onClick={() => setPicked(picked.length === scoreable.length ? [] : scoreable)}>{picked.length === scoreable.length ? 'Clear selection' : `Select all ${scoreable.length} on this page`}</Button>
-                  {picked.length > 0 && <Button busy={busy} onClick={scorePicked}><Spark />Score {plural(picked.length, 'request')}</Button>}
+                  {picked.length > 0 && <Button busy={busy} onClick={scorePicked}>Score {plural(picked.length, 'request')}</Button>}
                 </div>
               </div>
             )}

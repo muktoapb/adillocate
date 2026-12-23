@@ -40,3 +40,24 @@ The whole process from start to finish, newest step last. Each step names what w
 - Amber appears only on system recommendations and the Decision pending status. Main buttons and recorded decisions are navy.
 - Drafts are stored on the device at every change and sent to the server after a short pause. The device copy is removed only when the server has the same text, so a lost connection or an ended session loses nothing.
 - After a session ends, the sign-in screen opens over the same address, so the person returns to the same page.
+
+## Step 6. Containers and hosting
+
+- Five containers: interface, server, database, a one-time database update, and nightly backups. Only the interface is reachable from outside.
+- The interface container decides the visitor's address, so a browser cannot fake it to avoid the sign-in limit. This was tested.
+
+## Step 7. Browser tests and screen checks
+
+- The full journey from draft to approved scenario runs in a real browser, with refused files, missing reasons, a clarification and an adjusted priority on the way.
+- Lost connections, a lost answer from the server and an ended session were each simulated. No draft was lost and no duplicate was made.
+- **Bug found and fixed:** the dashboard totals were wider than a phone screen.
+
+## Step 8. Speed, backup and restore
+
+- 200 users on 10,000 requests: 95% of answers within 0.05 seconds, on the development machine.
+- A backup was restored into an empty database and compared with the original.
+- Results, limits and what is still unchecked are in `docs/test-report.md`.
+
+## What comes next
+
+See `docs/status.md`. Add a new step here after each piece of work.

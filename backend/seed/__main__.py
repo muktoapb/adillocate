@@ -135,7 +135,7 @@ class Seeder:
         self.step(1, 10)
         score_request(db, r, self.version, self.officer)
 
-    def round(self, rows: list[Request], budget: int, reason: str, declined: str) -> None:
+    def round(self, rows: list[Request], budget: int, approved: str, reason: str, declined: str) -> None:
         """A past budget round, using the same policies as the app."""
         db = self.db
         items = [engine.Item(r.id, r.reference, r.neighbourhood_id, r.confirmed_urgency, r.confirmed_cost_sen,
@@ -161,7 +161,7 @@ class Seeder:
         db.add(group)
         self.step(1, 4)
         db.flush()
-        first, scenario = group.scenarios
+        scenario, other = sorted(group.scenarios, key=lambda s: s.policy != approved)
         chosen = {x.request_id for x in scenario.selections if x.selected}
         lowest = min((r for r in rows if r.id not in chosen), key=lambda r: r.priority)
         for r in rows:
@@ -174,7 +174,7 @@ class Seeder:
             db.add(AllocationDecision(scenario_id=scenario.id, request_id=r.id, officer_id=self.officer,
                                       outcome=outcome, cost_sen=r.confirmed_cost_sen, reason=why))
             move(db, r, outcome, self.officer, name, why)
-        first.status, scenario.status = "not_chosen", "approved"
+        other.status, scenario.status = "not_chosen", "approved"
         scenario.approved_by, scenario.approved_at, scenario.approval_reason = self.officer, self.clock, reason
         db.flush()
 
@@ -192,15 +192,15 @@ class Seeder:
                 n += 1
             return rows
 
-        for days, share, reason in (
-            (75, 55, "First round. The balanced option spread the work across more neighbourhoods."),
-            (40, 50, "Second round. Chosen for its higher total priority within the area limit."),
+        for days, policy, share, reason in (
+            (75, "balanced", 55, "First round. The balanced option spread the work across more neighbourhoods."),
+            (40, "urgent_first", 50, "Second round. The most urgent repairs came first after the floods."),
         ):
             rows = batch(14, S.decision_pending, (days + 16, days + 24))
             self.clock = self.now - timedelta(days=days)
             # A round budget that covers only part of what was asked for.
             budget = sum(r.confirmed_cost_sen for r in rows) * share // 100 // 1_000_000 * 1_000_000
-            self.round(rows, budget, reason, "This work is already covered by an existing maintenance contract.")
+            self.round(rows, budget, policy, reason, "This work is already covered by an existing maintenance contract.")
         pending = batch(44, S.decision_pending, (14, 30))
         for target, count in (
             (S.validated, 10), (S.submitted, 14), (S.in_review, 8), (S.clarification, 5), (S.rejected, 5), (S.draft, 6),
