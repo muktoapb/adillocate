@@ -58,6 +58,13 @@ The whole process from start to finish, newest step last. Each step names what w
 - A backup was restored into an empty database and compared with the original.
 - Results, limits and what is still unchecked are in `docs/test-report.md`.
 
+## Step 9. Machine-learning result
+
+- The team filled in all 250 ratings for the 200 cases.
+- The model beat the formula on both measures and was repeatable, but missed the precision target (0.60 against 0.70), so it did not pass.
+- The formula stays in use.
+- The two test reviewers agreed only weakly (weighted kappa 0.18), so the comparison is uncertain.
+
 ## What comes next
 
 See `docs/status.md`. Add a new step here after each piece of work.

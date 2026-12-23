@@ -144,7 +144,7 @@ function Scoring() {
         <div className="panel panel-flush scroll"><table className="cards"><thead><tr><th>Version</th>{WEIGHTS.map(([k, t]) => <th key={k} className="right">{t}</th>)}<th>Status</th></tr></thead>
           <tbody>{d.map((v) => <tr key={v.id}><td><div><span className="strong">{v.name}</span><p className="caption">{dateTime(v.created_at)}</p></div></td>{WEIGHTS.map(([k, t]) => <td key={k} className="right" data-label={t}>{v[k]}%</td>)}
             <td data-label="Status">{v.active ? <span className="strong">In use</span> : <Button kind="quiet" onClick={() => { setError(null); setActivating(v) }}>Use this version<span className="sr">, {v.name}</span></Button>}</td></tr>)}</tbody></table></div>)}</Load>
-      <Notice>The machine-learning model is an experiment. It cannot be put in use here. It would first have to pass the decision rule in the plan.</Notice>
+      <Notice>The machine-learning model was tested on 23 December 2026 and did not pass the decision rule: its precision in the top 10 was 0.60, below the target of 0.70. The formula stays in use, and the model's score is shown to officers only for comparison.</Notice>
       <FormDialog title="Create a version" open={!!form} onClose={() => setForm(null)} onSave={save} busy={busy} error={error} save="Create version">
         <TextField label="Name" value={form?.name ?? ''} onChange={(e) => setForm({ ...form!, name: e.target.value })} error={error?.fields.name} />
         <div className="cols">{WEIGHTS.map(([k, t]) => <TextField key={k} label={`${t} (%)`} inputMode="numeric" value={form?.[k] ?? ''} onChange={(e) => setForm({ ...form!, [k]: e.target.value })} error={error?.fields[k]} />)}</div>
