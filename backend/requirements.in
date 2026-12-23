@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+psycopg[binary]
+alembic
+argon2-cffi
+python-multipart
+pydantic-settings
+pillow
+scipy
+scikit-learn
+tzdata
