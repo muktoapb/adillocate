@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     db_pool_size: int = 15
     scenario_time_limit_seconds: float = 10.0
     ml_model_path: str = "ml/model.joblib"
+    api_docs: bool = False
     seed_demo: bool = False
     demo_password: str = ""
 

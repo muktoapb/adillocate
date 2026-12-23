@@ -1,0 +1,7 @@
+# Laptop settings:  docker compose -f compose.yml -f compose.dev.yml up --build
+services:
+  adillocate-web:
+    ports: ["127.0.0.1:${PORT:-8080}:80"]
+  adillocate-api:
+    environment:
+      COOKIE_SECURE: "false"

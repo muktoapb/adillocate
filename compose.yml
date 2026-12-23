@@ -1,0 +1,92 @@
+# All containers. Used as it is by Dokploy; see docs/deployment.md.
+# Service names start with "adillocate-" because Dokploy apps can share one network,
+# where a plain name such as "api" or "db" could reach another app.
+
+x-log: &log
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
+x-server: &server
+  build: ./backend
+  environment: &server-env
+    DATABASE_URL: postgresql+psycopg://adillocate:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@adillocate-db:5432/adillocate
+    COOKIE_SECURE: ${COOKIE_SECURE:-true}
+    SEED_DEMO: ${SEED_DEMO:-false}
+    DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+    WEB_WORKERS: ${WEB_WORKERS:-4}
+    DB_POOL_SIZE: ${DB_POOL_SIZE:-15}
+    API_DOCS: ${API_DOCS:-false}
+  logging: *log
+
+services:
+  # The only container that needs a domain. Point it at port 80.
+  adillocate-web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      adillocate-api: { condition: service_healthy }
+    expose: ["80"]
+    mem_limit: 256m
+    logging: *log
+
+  adillocate-api:
+    <<: *server
+    restart: unless-stopped
+    depends_on:
+      adillocate-migrate: { condition: service_completed_successfully }
+    volumes: ["uploads:/data/uploads"]
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/api/health', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+      start_interval: 2s
+
+  # Updates the database structure, adds demo data to an empty database if asked, then stops.
+  adillocate-migrate:
+    <<: *server
+    command: sh -c "alembic upgrade head && python -m seed --if-empty"
+    restart: "no"
+    depends_on:
+      adillocate-db: { condition: service_healthy }
+
+  adillocate-db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: adillocate
+      POSTGRES_DB: adillocate
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes: ["database:/var/lib/postgresql/data"]
+    mem_limit: 1g
+    shm_size: 128m
+    logging: *log
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "adillocate", "-h", "127.0.0.1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+      start_interval: 1s
+
+  # Every night at 18:00 UTC, which is 02:00 in Malaysia.
+  adillocate-backup:
+    build: ./deploy
+    restart: unless-stopped
+    depends_on:
+      adillocate-db: { condition: service_healthy }
+    environment:
+      PGHOST: adillocate-db
+      PGUSER: adillocate
+      PGDATABASE: adillocate
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes: ["backups:/backups", "uploads:/data/uploads"]
+    mem_limit: 256m
+    logging: *log
+
+volumes:
+  database:
+  uploads:
+  backups:

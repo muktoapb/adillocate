@@ -1,17 +1,22 @@
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app import errors
+from app.config import settings
 from app.db import SessionLocal
 from app.errors import _body
 from app.routes import admin, auth, priorities, reports, requests, scenarios
-from fastapi.responses import JSONResponse
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
-app = FastAPI(title="Adillocate API", docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
+# The interactive documentation is for development. It stays off unless API_DOCS is set.
+app = FastAPI(
+    title="Adillocate API", docs_url="/api/docs" if settings.api_docs else None,
+    openapi_url="/api/openapi.json" if settings.api_docs else None, redoc_url=None,
+)
 errors.install(app)
 
 
