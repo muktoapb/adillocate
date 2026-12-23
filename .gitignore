@@ -1,0 +1,12 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+node_modules/
+dist/
+uploads/
+test-results/
+playwright-report/
+.DS_Store
+*.tsbuildinfo
