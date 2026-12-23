@@ -16,7 +16,7 @@ from app.models import (
 )
 from app.security import CurrentUser, officer, representative, representative_or_officer
 from app.services import files
-from app.services.lifecycle import clear_score, lock, move
+from app.services.lifecycle import clear_score, label, lock, move
 
 router = APIRouter(tags=["requests"])
 
@@ -316,12 +316,24 @@ def remove_attachment(attachment_id: int, user: CurrentUser = Depends(representa
     files.remove(a.stored_name)
 
 
+# Two actions can lead to the same status, so each action also names the one status it starts from.
+STARTS_FROM = {
+    "start_review": Status.submitted, "validate": Status.in_review, "reject": Status.in_review,
+    "reopen": Status.decision_pending, "return_to_round": Status.deferred,
+}
+
+
 @router.patch("/requests/{request_id}/status")
 def change_status(
     request_id: int, body: StatusChange, user: CurrentUser = Depends(officer), db: Session = Depends(get_db)
 ):
     visible(db, request_id, user)
     r = lock(db, request_id, body.version)
+    if r.status != STARTS_FROM[body.action]:
+        raise AppError(
+            409, "not_allowed_now",
+            f"This request is {label(r.status).lower()}, so that action is not available. Load the latest version.",
+        )
     if body.action in ("reject", "reopen") and not body.reason:
         raise field_error("reason", "Enter a reason.")
     if body.action == "start_review":
@@ -341,18 +353,11 @@ def change_status(
         r.confirmed_people, r.feasibility = body.people, body.feasibility
         move(db, r, Status.validated, user.id, "validated", body.reason)
     elif body.action == "reject":
-        if r.status != Status.in_review:
-            raise AppError(
-                409, "not_allowed_now",
-                "Only a request in review can be rejected here. Others are declined when a scenario is approved.",
-            )
         move(db, r, Status.rejected, user.id, "rejected", body.reason)
     elif body.action == "reopen":
         move(db, r, Status.in_review, user.id, "reopened", body.reason)
         clear_score(r)
     else:
-        if r.status != Status.deferred:
-            raise AppError(409, "not_allowed_now", "Only a deferred request can be returned to a round.")
         move(db, r, Status.decision_pending, user.id, "returned_to_round", body.reason)
     db.commit()
     db.refresh(r)

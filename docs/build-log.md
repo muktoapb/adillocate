@@ -27,3 +27,9 @@ The whole process from start to finish, newest step last. Each step names what w
 
 - 120 invented requests in 12 invented neighbourhoods. They pass through the real lifecycle code, including two past budget rounds.
 - 200 synthetic cases with five blank rating sheets, one per team member. The training command refuses to run until people have filled them in, because invented ratings would prove nothing.
+
+## Step 4. Server tests
+
+- 56 tests on PostgreSQL cover the server side of TC-01 to TC-14 and the extra server tests in section 16. They include two officers approving at once, a failure halfway through approval, 300 random budgets, and a check of the optimiser against every possible combination.
+- The proposal's worked example gives exactly 80.50, 61.50, 68.75 and 149.25.
+- **Bug found and fixed:** "start review" and "reopen" both lead to In review, so an officer could have reopened a scored request without a reason and kept its old score. Each action now names the one status it can start from, and a test covers it.
