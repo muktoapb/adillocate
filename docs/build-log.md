@@ -33,3 +33,10 @@ The whole process from start to finish, newest step last. Each step names what w
 - 56 tests on PostgreSQL cover the server side of TC-01 to TC-14 and the extra server tests in section 16. They include two officers approving at once, a failure halfway through approval, 300 random budgets, and a check of the optimiser against every possible combination.
 - The proposal's worked example gives exactly 80.50, 61.50, 68.75 and 149.25.
 - **Bug found and fixed:** "start review" and "reopen" both lead to In review, so an officer could have reopened a scored request without a reason and kept its old score. Each action now names the one status it can start from, and a test covers it.
+
+## Step 5. The 12 screens
+
+- React and TypeScript, using only the names and values in `design.md`. Fonts are served by the app, so it works without internet.
+- Amber appears only on system recommendations and the Decision pending status. Main buttons and recorded decisions are navy.
+- Drafts are stored on the device at every change and sent to the server after a short pause. The device copy is removed only when the server has the same text, so a lost connection or an ended session loses nothing.
+- After a session ends, the sign-in screen opens over the same address, so the person returns to the same page.

@@ -1,0 +1,48 @@
+/* From the "CSS values" section of design.md. Change both together. */
+:root {
+  --ground: #f4f6fa;
+  --surface: #ffffff;
+  --navy: #1c2c4d;
+  --navy-deep: #131f38;
+  --navy-soft: #33456b;
+  --on-navy: #ffffff;
+  --on-navy-muted: #c9d5e8;
+  --amber: #fbb141;
+  --amber-tint: #fef0d6;
+  --amber-ink: #734700;
+  --blue: #6594cd;
+  --blue-action: #2f619f;
+  --blue-tint: #e3ecf7;
+  --ink: #1c2c4d;
+  --ink-muted: #53617a;
+  --line: #d5dce6;
+  --line-strong: #76839a;
+  --neutral-tint: #e9edf3;
+  --success: #17694d;
+  --success-tint: #ddf2e8;
+  --teal: #146a6a;
+  --teal-tint: #ddf1f1;
+  --plum: #743a72;
+  --plum-tint: #f4e8f3;
+  --danger: #a83228;
+  --danger-tint: #fbe7e4;
+  --chart-1: #2f619f;
+  --chart-2: #c77a0a;
+  --chart-3: #0a9c7c;
+  --chart-4: #7e3f98;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 24px;
+  --radius-full: 999px;
+  --shadow-overlay: 0 12px 32px rgba(19,31,56,0.18);
+  --font-heading: "Montserrat Variable", "Montserrat", "Trebuchet MS", sans-serif;
+  --font-text: "Source Sans 3 Variable", "Source Sans 3", "Segoe UI", sans-serif;
+}
