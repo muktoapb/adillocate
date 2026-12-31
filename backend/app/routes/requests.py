@@ -160,12 +160,33 @@ def check_places(db: Session, body: DraftFields) -> None:
             raise field_error("category_id", "Choose a category from the list.")
 
 
-SORTS = {
-    "newest": (Request.updated_at.desc(), Request.id.desc()),
+AREA_NAME = select(Neighbourhood.name).where(Neighbourhood.id == Request.neighbourhood_id).scalar_subquery()
+COST = func.coalesce(Request.confirmed_cost_sen, Request.cost_sen)
+URGENCY = func.coalesce(Request.confirmed_urgency, Request.urgency)
+PEOPLE = func.coalesce(Request.confirmed_people, Request.people)
+# Drafts can have empty values, which always come last.
+COMMON_SORTS = {
+    "cost": (COST.desc().nulls_last(), Request.id),
+    "cost_low": (COST.asc().nulls_last(), Request.id),
+    "urgency": (URGENCY.desc().nulls_last(), Request.id),
+    "urgency_low": (URGENCY.asc().nulls_last(), Request.id),
+    "people": (PEOPLE.desc().nulls_last(), Request.id),
+    "title": (func.lower(Request.title), Request.id),
+    "title_z": (func.lower(Request.title).desc(), Request.id),
+    "area": (AREA_NAME.asc().nulls_last(), Request.id),
+    "area_z": (AREA_NAME.desc().nulls_last(), Request.id),
     "oldest": (Request.submitted_at.asc().nulls_last(), Request.id),
-    "cost": (func.coalesce(Request.confirmed_cost_sen, Request.cost_sen).desc().nulls_last(), Request.id),
-    "urgency": (func.coalesce(Request.confirmed_urgency, Request.urgency).desc().nulls_last(), Request.id),
+    "sent": (Request.submitted_at.desc().nulls_last(), Request.id.desc()),
 }
+CommonSort = Literal["cost", "cost_low", "urgency", "urgency_low", "people", "title", "title_z", "area", "area_z",
+                     "oldest", "sent"]
+SORTS = COMMON_SORTS | {"newest": (Request.updated_at.desc(), Request.id.desc())}
+
+
+def matches(q: str):
+    """Requests whose title contains the text or whose reference starts with it."""
+    term = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return or_(Request.title.ilike(f"%{term}%"), Request.reference.ilike(f"{term}%"))
 
 
 @router.get("/requests")
@@ -174,7 +195,7 @@ def list_requests(
     status: Annotated[list[Status] | None, Query()] = None,
     neighbourhood_id: int | None = None,
     category_id: int | None = None,
-    sort: Literal["newest", "oldest", "cost", "urgency"] = "newest",
+    sort: CommonSort | Literal["newest"] = "newest",
     page: Annotated[int, Query(ge=1, le=100_000)] = 1,
     size: Annotated[int, Query(ge=1, le=100)] = 20,
     user: CurrentUser = Depends(representative_or_officer),
@@ -182,8 +203,7 @@ def list_requests(
 ):
     where = [Request.submitter_id == user.id if user.role == Role.representative else Request.status != Status.draft]
     if q.strip():
-        term = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        where.append(or_(Request.title.ilike(f"%{term}%"), Request.reference.ilike(f"{term}%")))
+        where.append(matches(q))
     if neighbourhood_id is not None:
         where.append(Request.neighbourhood_id == neighbourhood_id)
     if category_id is not None:

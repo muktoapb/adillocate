@@ -254,3 +254,26 @@ def test_reference_data_and_weights(admin, rep):
     assert [n["name"] for n in ok(rep.get("/api/reference-data"))["neighbourhoods"]] == ["North", "South"]
     event = ok(admin.get("/api/admin/events"))["items"][0]
     assert event["old"] == {"active": True, "need_index": 45} and event["new"] == {"active": False, "need_index": 50}
+
+
+def test_lists_can_be_sorted_and_the_rank_stays(rep, officer):
+    first, second, third = (r["id"] for r in examples(rep, officer))  # 80.50, 61.50, 68.75
+    ranks = {first: 1, third: 2, second: 3}
+
+    def ids(url):
+        return [i["id"] for i in ok(officer.get(url))["items"]]
+
+    for sort, order in {"priority": [first, third, second], "priority_low": [second, third, first],
+                        "cost_low": [third, second, first], "urgency_low": [second, third, first],
+                        "people": [first, second, third], "oldest": [first, second, third],
+                        "sent": [third, second, first]}.items():
+        rows = ok(officer.get(f"/api/priorities?sort={sort}"))["items"]
+        assert [i["id"] for i in rows] == order, sort
+        assert {i["id"]: i["rank"] for i in rows} == ranks, sort
+        if not sort.startswith("priority"):
+            assert ids(f"/api/requests?sort={sort}") == order, sort
+    assert ids("/api/requests?sort=title") == ids("/api/requests?sort=title_z")[::-1]
+    assert ids("/api/requests?sort=area") == ids("/api/requests?sort=area_z")[::-1]
+    found = ok(officer.get("/api/priorities?q=playground"))
+    assert found["total"] == 1 and found["items"][0]["rank"] == 3
+    assert officer.get("/api/priorities?sort=nonsense").status_code == 422
