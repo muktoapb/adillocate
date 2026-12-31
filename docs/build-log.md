@@ -69,13 +69,14 @@ The whole process from start to finish, newest step last. Each step names what w
 
 - Mukto chose to use a ready-made model instead of training one, because the trained model missed its target. The app no longer shows the trained model's result. Its data, code and report stay as a record.
 - Administrators have a new **Settings** page: an OpenRouter key, a model list, a box to type any other model, and a connection test.
-- The default is `deepseek/deepseek-v4.1-flash-1214`, the cheaper of the two suggested. OpenRouter listed it at about US$0.03 per million tokens (pieces of words) in and US$0.15 out on 31 December 2026.
+- The default is `deepseek/deepseek-v4.1-flash-1214`, the cheaper of the two suggested. OpenRouter's price list on 31 December 2026 showed US$0.15 per million tokens (pieces of words) in and US$0.60 out, and double that during some weekday hours. Prices differ by provider. One question uses at most a few thousand tokens, so it costs less than one US cent.
 - Officers can ask for an opinion on one request or on a whole page. The answer, its reason, the model and the time are kept permanently. **The formula still sets every score.**
 - The key is encrypted with a value made from the database password, so a database backup alone does not reveal it. It is never shown again or written to the history. If the database password changes, the key must be pasted again.
 - The app only uses providers that do not collect data. The sender, the neighbourhood's name, the reference, the cost and files are not sent. The title and description are sent unless an administrator turns that off.
 - A request's own words could try to steer the model. The model is told to ignore that, and its opinion cannot change anything.
 - `python -m ml.evaluate_openrouter` compares the chosen model with the team's 50 held-out cases, using the same measures as step 9.
-- **Not yet done:** nothing has been sent to the real OpenRouter. The tests use a stand-in.
+- Checked with the real OpenRouter: the model list loads (399 models fit the answer format), both suggested models are on it, and a wrong key gives the right message.
+- **Not yet done:** a real answer, which needs Mukto's key. The tests use a stand-in.
 
 ## What comes next
 

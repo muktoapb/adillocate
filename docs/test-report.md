@@ -51,7 +51,7 @@ DEMO_PASSWORD=... python backend/tests/load.py https://your-staging-domain 200 6
 
 ## Not checked yet
 
-- The OpenRouter connection with a real key. The tests use a stand-in that answers in the documented format.
+- A real answer from OpenRouter, which needs a key. The model list and the wrong-key message were checked with the real service; the other tests use a stand-in that answers in the documented format.
 - How well the chosen model agrees with the team's ratings.
 - Firefox and Edge.
 - A person using a screen reader. Automatic rules find only some accessibility problems.
