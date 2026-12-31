@@ -76,7 +76,15 @@ The whole process from start to finish, newest step last. Each step names what w
 - A request's own words could try to steer the model. The model is told to ignore that, and its opinion cannot change anything.
 - `python -m ml.evaluate_openrouter` compares the chosen model with the team's 50 held-out cases, using the same measures as step 9.
 - Checked with the real OpenRouter: the model list loads (399 models fit the answer format), both suggested models are on it, and a wrong key gives the right message.
-- **Not yet done:** a real answer, which needs Mukto's key. The tests use a stand-in.
+- A real answer had to wait for Mukto's key; see step 11. The automatic tests use a stand-in.
+
+## Step 11. DeepSeek compared with the team's ratings (31 Dec 2026)
+
+- Mukto added an OpenRouter key. One real question worked, then the 50 held-out cases were each asked twice.
+- DeepSeek V4.1 Flash missed both targets: precision in the top 10 was 0.50 (target 0.70) and rank correlation 0.60 (target 0.65).
+- That is about the same as the formula (0.50 and 0.59), so there is no measured reason to replace it.
+- It gave exactly the same score twice in only 36% of cases, though the order stayed similar (0.94).
+- **The formula still sets every score.** The full result is in `docs/ai-evaluation-openrouter.md`.
 
 ## What comes next
 

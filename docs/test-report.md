@@ -33,6 +33,10 @@ Measured on 23 December 2026 on a 4-core development machine, with the app runni
 
 Also checked: the proposal's worked example, the optimiser against every possible combination, two officers approving at once, a failure halfway through approval, stale edits, and that the database refuses to change history.
 
+## Real OpenRouter model
+
+Checked on 31 December 2026 with a real key: the model list, the wrong-key message, and 101 answers from `deepseek/deepseek-v4.1-flash-1214`, all in the right format. The automatic tests use a stand-in. The model missed both targets when compared with the team's ratings; see `docs/ai-evaluation-openrouter.md`.
+
 ## Speed
 
 Users opened random pages with a pause of about one second between pages.
@@ -51,8 +55,6 @@ DEMO_PASSWORD=... python backend/tests/load.py https://your-staging-domain 200 6
 
 ## Not checked yet
 
-- A real answer from OpenRouter, which needs a key. The model list and the wrong-key message were checked with the real service; the other tests use a stand-in that answers in the documented format.
-- How well the chosen model agrees with the team's ratings.
 - Firefox and Edge.
 - A person using a screen reader. Automatic rules find only some accessibility problems.
 - Usability sessions (target: 80% of participants finish the three tasks unaided).
