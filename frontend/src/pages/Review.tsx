@@ -37,7 +37,7 @@ export default function Review() {
     if (Object.values(bad).some(Boolean)) return
     run(async () => {
       await api(`/requests/${id}/status`, 'PATCH', { action: 'validate', version: r!.version, urgency: Number(v.urgency), people, cost_sen: cost, feasibility: Number(v.feasibility) })
-      navigate(`/requests/${id}`)
+      navigate(`/requests/${id}`, { replace: true })
     })
   }
   const close = () => { setDialog(null); setText(''); setError(null) }
@@ -45,10 +45,10 @@ export default function Review() {
     if (dialog === 'ask') await api(`/requests/${id}/clarifications`, 'POST', { question: text, version: r!.version })
     else await api(`/requests/${id}/status`, 'PATCH', { action: 'reject', version: r!.version, reason: text })
     close()
-    navigate(`/requests/${id}`)
+    navigate(`/requests/${id}`, { replace: true })
   })
   return (
-    <Page title={r ? `Review: ${r.title}` : 'Review'} intro={r && <span className="row"><span>{r.reference}</span><Status value={r.status} /></span>}>
+    <Page title={r ? `Review: ${r.title}` : 'Review'} back={`/requests/${id}`} intro={r && <span className="row"><span>{r.reference}</span><Status value={r.status} /></span>}>
       <Load from={request}>
         {(r) => r.status !== 'in_review' ? (
           <div className="panel"><Empty title="This request is not in review" action={<Link className="btn secondary" to={`/requests/${id}`}>Open the request</Link>}>Its status has changed, so there is nothing to review here.</Empty></div>
@@ -67,9 +67,8 @@ export default function Review() {
               <Select label="Feasibility" hint="How ready the council is to deliver this. Only officers rate this." value={v.feasibility} onChange={put('feasibility')} error={errors.feasibility}>
                 <option value="">Choose a rating</option>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n}, {FEASIBILITY[n]}</option>)}
               </Select>
-              <div className="row phone-full">
-                <Button busy={busy} onClick={validate}>Validate request</Button>
-                <Button kind="secondary" onClick={() => setDialog('ask')}>Ask a question</Button>
+              <div className="row">
+                <div className="dock"><Button busy={busy} onClick={validate}>Validate request</Button><Button kind="secondary" onClick={() => setDialog('ask')}>Ask a question</Button></div>
                 <Button kind="quiet" onClick={() => setDialog('reject')}>Reject request</Button>
               </div>
             </section>

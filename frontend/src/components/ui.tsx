@@ -1,10 +1,10 @@
 import {
-  Check, CircleAlert, CircleCheck, CirclePause, CircleX, Clock, Eye, Info, MessageCircleQuestionMark, PencilLine,
-  Send, Sparkle, type LucideIcon,
+  Check, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, CirclePause, CircleX, Clock, Eye, Info, MessageCircleQuestionMark, PencilLine,
+  Send, Sparkle, X, type LucideIcon,
 } from 'lucide-react'
 import {
   type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes,
-  type TextareaHTMLAttributes, useEffect, useId, useRef,
+  type TextareaHTMLAttributes, type TouchEvent, useEffect, useId, useRef,
 } from 'react'
 import mark from '../assets/logo/adillocate-mark.png'
 import type { ApiError } from '../api/client'
@@ -139,7 +139,7 @@ export function Empty({ title, children, action, people }: { title: string; chil
 
 /** Shows the loading, error and no-permission states, and the content once it has arrived. */
 export function Load<T>({ from, children }: { from: Loaded<T>; children: (data: T) => ReactNode }) {
-  if (from.data !== null) return <div aria-busy={from.loading}>{children(from.data)}</div>
+  if (from.data !== null) return <div className="loaded" aria-busy={from.loading}>{from.error && <ErrorNotice error={from.error} />}{children(from.data)}</div>
   if (from.error) {
     if (from.error.status === 403)
       return <div className="panel"><Empty title="You do not have access to this page">Your account cannot open it. Ask an administrator if you think it should.</Empty></div>
@@ -149,7 +149,7 @@ export function Load<T>({ from, children }: { from: Loaded<T>; children: (data: 
   }
   return (
     <div className="panel panel-flush skeleton" role="status">
-      <span className="sr">Loading</span><i style={{ width: '40%' }} /><i /><i /><i style={{ width: '70%' }} />
+      <span className="sr">Loading</span>{[72, 58, 80, 64, 50].map((w) => <div key={w}><b /><span><i style={{ width: `${w}%` }} /><i style={{ width: `${w / 2}%` }} /></span></div>)}
     </div>
   )
 }
@@ -157,28 +157,52 @@ export function Load<T>({ from, children }: { from: Loaded<T>; children: (data: 
 export function Pager({ page, size, total, onPage, noun = 'result' }: { page: number; size: number; total: number; onPage: (p: number) => void; noun?: string }) {
   const last = Math.max(1, Math.ceil(total / size))
   return (
-    <nav className="pager row between" aria-label="Pages">
-      <span className="caption">{plural(total, noun)}{last > 1 && `, page ${number(page)} of ${number(last)}`}</span>
+    <nav className="pager" aria-label="Pages">
+      <span className="caption num">{plural(total, noun)}{last > 1 && `, page ${number(page)} of ${number(last)}`}</span>
       {last > 1 && (
         <div className="row">
-          {page > 1 && <Button kind="secondary" onClick={() => onPage(page - 1)}>Previous page</Button>}
-          {page < last && <Button kind="secondary" onClick={() => onPage(page + 1)}>Next page</Button>}
+          <Button kind="secondary" icon={ChevronLeft} disabled={page === 1} onClick={() => onPage(page - 1)}>Previous<span className="sr"> page</span></Button>
+          <Button kind="secondary" disabled={page >= last} onClick={() => onPage(page + 1)}>Next<span className="sr"> page</span><ChevronRight size={18} aria-hidden /></Button>
         </div>
       )}
     </nav>
   )
 }
 
-export function Dialog({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: ReactNode }) {
+/** A dialog in the middle of a desktop window. On phones it is a sheet that slides up and can be pulled down to close. */
+export function Dialog({ open, title, onClose, children, closable }: {
+  open: boolean; title: string; onClose: () => void; children: ReactNode; closable?: boolean
+}) {
   const ref = useRef<HTMLDialogElement>(null)
+  const from = useRef<number | null>(null)
   const id = useId()
   useEffect(() => {
-    if (open && !ref.current?.open) ref.current?.showModal()
-    if (!open && ref.current?.open) ref.current.close()
+    const box = ref.current!
+    if (open && !box.open) { box.style.transform = ''; box.showModal() }
+    if (!open && box.open) box.close()
   }, [open])
+  const pull = (e: TouchEvent) => Math.max(0, e.changedTouches[0].clientY - (from.current ?? 0))
+  const sheet = () => window.matchMedia('(max-width: 899px)').matches
+  const drag = {
+    onTouchStart: (e: TouchEvent) => { from.current = sheet() ? e.touches[0].clientY : null },
+    onTouchMove: (e: TouchEvent) => { if (from.current !== null) { ref.current!.style.transition = 'none'; ref.current!.style.transform = `translateY(${pull(e)}px)` } },
+    onTouchEnd: (e: TouchEvent) => {
+      if (from.current === null) return
+      const far = pull(e) > 90
+      from.current = null
+      ref.current!.style.transition = ''
+      if (far) onClose(); else ref.current!.style.transform = ''
+    },
+  }
   return (
-    <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose() }}>
-      {open && <div className="stack"><h2 id={id}>{title}</h2>{children}</div>}
+    <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { if (e.target === ref.current) { e.preventDefault(); onClose() } }}
+      onClick={(e) => { if (closable && e.target === ref.current) onClose() }}>
+      {open && (
+        <div className="sheet">
+          <div className="sheet-head" {...drag}><h2 id={id}>{title}</h2>{closable && <button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><X size={20} aria-hidden /></button>}</div>
+          <div className="sheet-body stack">{children}</div>
+        </div>
+      )}
     </dialog>
   )
 }
@@ -222,3 +246,21 @@ export function Meter({ label, pct, text }: { label: ReactNode; pct: number; tex
 }
 
 export const Score = ({ value }: { value: number }) => <span className="num strong">{score(value)}</span>
+
+/** Urgency from 1 to 5 as five small bars. The number is always beside them. */
+export function Level({ value }: { value: number | null }) {
+  if (!value) return <span className="muted">None</span>
+  return <span className="level"><span aria-hidden>{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= value ? 'on' : ''} />)}</span><b className="num">{value}</b></span>
+}
+
+const STAGES = ['Sent', 'In review', 'Checked', 'Decision'] as const
+const STAGE: Record<StatusName, number> = { draft: 0, submitted: 1, in_review: 1, clarification: 1, validated: 2, decision_pending: 3, approved: 4, deferred: 4, rejected: 4 }
+/** How far a request has come, from being sent to a decision. */
+export function Progress({ status }: { status: StatusName }) {
+  const at = STAGE[status]
+  return (
+    <ol className="progress" aria-label="Progress">
+      {STAGES.map((s, n) => <li key={s} className={n < at ? 'done' : ''} aria-current={n === at ? 'step' : undefined}><b aria-hidden>{n < at && <Check size={14} strokeWidth={3} />}</b><span>{s}</span></li>)}
+    </ol>
+  )
+}

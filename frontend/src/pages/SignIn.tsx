@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useState } from 'react'
-import logo from '../assets/logo/adillocate-logo.png'
+import logo from '../assets/logo/adillocate-logo-reversed.png'
 import { api } from '../api/client'
 import { useAction } from '../api/hooks'
 import type { User } from '../api/types'
@@ -23,12 +23,9 @@ export function SignIn() {
   }
   return (
     <main className="signin">
-      <div className="card stack stack-6">
-        <img src={logo} alt="Adillocate" width={200} height={136} />
-        <div className="stack stack-2" style={{ textAlign: 'center' }}>
-          <h1>Sign in</h1>
-          <p className="muted">Every need, considered. Every decision, explained.</p>
-        </div>
+      <div className="signin-brand"><img src={logo} alt="Adillocate" width={380} height={258} /><p>Every need, considered. Every decision, explained.</p></div>
+      <div className="signin-form"><div>
+        <h1>Sign in</h1>
         {expired && !error && <Notice>Your session has ended. Sign in to return to the same page. Unsaved changes to a request are kept on this device.</Notice>}
         <ErrorNotice error={error} />
         <form className="stack phone-full" onSubmit={submit} noValidate>
@@ -37,8 +34,8 @@ export function SignIn() {
           <Button type="submit" busy={busy}>{busy ? 'Signing in' : 'Sign in'}</Button>
         </form>
         <p className="caption">Accounts are created by an administrator. Ask them if you need access or a new password.</p>
-      </div>
-      <SyntheticNote />
+        <SyntheticNote />
+      </div></div>
     </main>
   )
 }

@@ -5,7 +5,9 @@ export default defineConfig({
   testDir: './e2e',
   workers: 3,
   timeout: 45_000,
+  // The journey approves a whole round, so everything that needs waiting requests runs before it.
+  projects: [{ name: 'screens', testIgnore: /journey/ }, { name: 'journey', testMatch: /journey/, dependencies: ['screens'] }],
   forbidOnly: true,
   reporter: 'list',
-  use: { baseURL: process.env.BASE_URL ?? 'http://localhost:8080', locale: 'en-GB' },
+  use: { baseURL: process.env.BASE_URL ?? 'http://localhost:8080', locale: 'en-GB', serviceWorkers: 'block' },
 })

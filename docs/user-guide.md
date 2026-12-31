@@ -1,5 +1,19 @@
 # User guide
 
+## Install it as an app
+
+- **iPhone or iPad:** open the address in Safari, tap **Share**, then **Add to Home Screen**.
+- **Android:** open it in Chrome and press **Install** on the card, or use the **Account** or **More** tab.
+- **Computer:** in Chrome or Edge, open the account menu at the bottom left and choose **Install the app**. In Safari on a Mac, use **File**, **Add to Dock**.
+
+Phones install it only from an address with HTTPS. On the computer that runs it, `http://localhost:8080` works too.
+
+## Find and sort
+
+- Press a column heading to sort by it, and again to turn the order round. **Sort by** has every order, also on phones.
+- On a computer, ⌘K or Ctrl+K finds any request, page or action.
+- On a phone, pull a list down to refresh it, and pull a sheet down to close it.
+
 ## Community representatives
 
 1. **New request** opens a form with four steps: the need, its size and cost, files, and a final check.

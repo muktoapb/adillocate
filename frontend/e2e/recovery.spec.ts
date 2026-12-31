@@ -56,7 +56,7 @@ test('an ended session returns to the same page with the same words', async ({ b
 test('someone else’s request looks like it does not exist', async ({ browser }) => {
   const [one, two] = await Promise.all([signIn(browser, 'representative'), signIn(browser, 'representative2')])
   await one.goto('/requests')
-  await one.locator('a.request-link').last().click()
+  await one.getByRole('list', { name: 'Requests' }).getByRole('link').last().click()
   await expect(one.getByRole('heading', { name: 'History' })).toBeVisible()
   await two.goto(new URL(one.url()).pathname)
   await expect(two.getByText('We could not find this')).toBeVisible()

@@ -1,10 +1,10 @@
 /* From the "CSS values" section of design.md. Change both together. */
 :root {
-  --ground: #f4f6fa;
+  --ground: #f3f5f9;
   --surface: #ffffff;
   --navy: #1c2c4d;
   --navy-deep: #131f38;
-  --navy-soft: #33456b;
+  --navy-soft: #2c3e64;
   --on-navy: #ffffff;
   --on-navy-muted: #c9d5e8;
   --amber: #fbb141;
@@ -17,6 +17,7 @@
   --ink-muted: #53617a;
   --line: #d5dce6;
   --line-strong: #76839a;
+  --hover: #f7f9fc;
   --neutral-tint: #e9edf3;
   --success: #17694d;
   --success-tint: #ddf2e8;
@@ -38,11 +39,13 @@
   --space-8: 32px;
   --space-12: 48px;
   --space-16: 64px;
-  --radius-sm: 6px;
-  --radius-md: 12px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
   --radius-lg: 24px;
   --radius-full: 999px;
-  --shadow-overlay: 0 12px 32px rgba(19,31,56,0.18);
+  --shadow-panel: 0 1px 2px rgba(19,31,56,0.05);
+  --shadow-overlay: 0 16px 48px rgba(19,31,56,0.22);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
   --font-heading: "Montserrat Variable", "Montserrat", "Trebuchet MS", sans-serif;
   --font-text: "Source Sans 3 Variable", "Source Sans 3", "Segoe UI", sans-serif;
 }

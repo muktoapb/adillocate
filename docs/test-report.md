@@ -6,8 +6,8 @@ Measured on 23 December 2026 on a 4-core development machine, with the app runni
 
 | Check | Result |
 |---|---|
-| Server tests on PostgreSQL | 81 of 81 pass (31 December 2026) |
-| Browser tests in Chromium | 12 of 12 pass (31 December 2026) |
+| Server tests on PostgreSQL | 82 of 82 pass (1 January 2027) |
+| Browser tests in Chromium | 17 of 17 pass (1 January 2027) |
 | Accessibility rules (axe, WCAG 2.2 A and AA) on every listed screen, at 375 px and 1360 px | No problems found |
 | Backup, and restore into an empty database | Row counts and total cost match; the uploaded file came back |
 | Restart of every container | The app returned with all its data |
@@ -55,7 +55,8 @@ DEMO_PASSWORD=... python backend/tests/load.py https://your-staging-domain 200 6
 
 ## Not checked yet
 
-- Firefox and Edge.
+- Firefox, Edge and Safari.
+- The installed app on a real phone, and its window on a Mac or Windows computer. Phone behaviour was checked in Chromium with a phone's size and touch.
 - A person using a screen reader. Automatic rules find only some accessibility problems.
 - Usability sessions (target: 80% of participants finish the three tasks unaided).
 - Speed, restore and closed ports on the real server.

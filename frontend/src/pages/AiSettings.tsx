@@ -43,7 +43,7 @@ function Form({ saved, onSaved }: { saved: Saved; onSaved: (d: Saved) => void })
   })
   const error = save.error
   return (
-    <form className="panel stack stack-6" noValidate style={{ maxWidth: 720 }}
+    <form className="panel stack stack-6 narrow-form" noValidate
       onSubmit={(e: FormEvent) => { e.preventDefault(); send(key.trim() ? { api_key: key } : {}, 'Settings saved.') }}>
       {saved.key_unreadable && <Notice kind="error">The saved key can no longer be read, because the database password has changed. Paste the key again.</Notice>}
       <div className="stack stack-2">
@@ -66,13 +66,13 @@ function Form({ saved, onSaved }: { saved: Saved; onSaved: (d: Saved) => void })
         { value: 'formula', label: 'Formula', about: 'The weights under Scoring set the score. Officers can still ask the AI model for a second opinion.' }]} />
       {scoreWith !== saved.score_with && <p className="caption">Scores already saved stay as they are and are marked out of date. An officer chooses when to score them again.</p>}
       <div className="stack stack-2">
-        <label className="row" style={{ minHeight: 44 }}><input type="checkbox" checked={sendText} onChange={(e) => setSendText(e.target.checked)} aria-describedby="sent" />Send the title and description</label>
+        <label className="check-row"><input type="checkbox" checked={sendText} onChange={(e) => setSendText(e.target.checked)} aria-describedby="sent" />Send the title and description</label>
         <p className="caption" id="sent">The model always gets the category, urgency, people affected, need index and feasibility. It does not get the sender’s name, the neighbourhood’s name, the reference number, the cost or files. A title or description can still mention people or places, so turn this off if they could hold personal details.</p>
       </div>
       {error && !Object.keys(error.fields).length && <ErrorNotice error={error} />}
       <ErrorNotice error={check.error} />
       {message && <Notice kind="success">{message}</Notice>}
-      <div className="row">
+      <div className="row phone-full">
         <Button type="submit" busy={save.busy}>Save settings</Button>
         {saved.has_key && !changed && <Button kind="secondary" busy={check.busy} onClick={test}>{check.busy ? 'Waiting for the model' : 'Test the connection'}</Button>}
       </div>

@@ -4,6 +4,9 @@ import { type ApiError, api } from '../api/client'
 import { useAction, useLoad } from '../api/hooks'
 import type { Role } from '../api/types'
 import { useUser } from '../auth'
+import { CategoryIcon } from '../components/Category'
+import { type Column, DataTable } from '../components/DataTable'
+import { initials } from '../components/links'
 import { Page } from '../components/Page'
 import { Button, Dialog, Empty, ErrorNotice, Load, Notice, Pager, Select, TextField } from '../components/ui'
 import { dateTime } from '../format'
@@ -44,12 +47,12 @@ function FormDialog({ title, open, onClose, onSave, busy, error, children, save 
 }
 
 function Active({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
-  return <label className="row" style={{ minHeight: 44 }}><input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} />Active</label>
+  return <label className="check-row"><input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} />Active</label>
 }
 
 function Users() {
   const me = useUser()
-  const list = useLoad<Account[]>('/admin/users')
+  const list = useLoad<Account[]>('/admin/users', { keep: true })
   const [edit, setEdit] = useState<Partial<Account> | null>(null)
   const [issued, setIssued] = useState<{ name: string; password: string } | null>(null)
   const { busy, error, run, setError } = useAction()
@@ -60,11 +63,14 @@ function Users() {
     : await api('/admin/users', 'POST', { name: edit!.name ?? '', email: edit!.email ?? '', role: edit!.role })))
   const reset = () => run(async () => finish(await api(`/admin/users/${edit!.id}`, 'PATCH', { reset_password: true })))
   return (
-    <Page title="Users" intro="There is no public sign-up. Every account is created here." action={<Button onClick={() => open({ role: 'representative' })}>Add a user</Button>}>
+    <Page title="Users" intro="There is no public sign-up. Every account is created here." add={{ label: 'Add a user', onClick: () => open({ role: 'representative' }) }}>
       {issued && <Notice kind="success" title={`Temporary password for ${issued.name}`} action={<div><Button kind="secondary" onClick={() => setIssued(null)}>Hide it</Button></div>}><p><code className="lead strong">{issued.password}</code></p><p>Give it to them privately. It is shown only once, and they must change it when they sign in.</p></Notice>}
       <Load from={list}>{(d) => (
-        <div className="panel panel-flush scroll"><table className="cards"><thead><tr><th>Name</th><th>Role</th><th>Status</th><th><span className="sr">Actions</span></th></tr></thead>
-          <tbody>{d.map((u) => <tr key={u.id}><td><div><span className="strong">{u.name}</span><p className="caption">{u.email}</p></div></td><td data-label="Role">{ROLES[u.role]}</td><td data-label="Status"><div><State active={u.active} />{u.must_change_password && <p className="caption">Has a temporary password</p>}</div></td><td className="right"><Button kind="quiet" onClick={() => open(u)}>Edit<span className="sr"> {u.name}</span></Button></td></tr>)}</tbody></table></div>)}</Load>
+        <div className="panel panel-flush scroll"><DataTable label="Users" rows={d} rowKey={(u) => u.id} columns={[
+        { head: 'Name', className: 'opens', by: (u) => u.name, cell: (u) => <div className="with-icon"><span className="avatar" aria-hidden>{initials(u.name)}</span><div><button type="button" className="title-link" onClick={() => open(u)}><span className="sr">Edit </span>{u.name}</button><p className="caption">{u.email}</p></div></div> },
+        { head: 'Role', by: (u) => ROLES[u.role], cell: (u) => ROLES[u.role] },
+        { head: 'Status', by: (u) => (u.active ? 'Active' : 'Deactivated'), cell: (u) => <><State active={u.active} />{u.must_change_password && <p className="caption">Has a temporary password</p>}</> },
+      ]} phone={(u) => ({ onClick: () => open(u), lead: <span className="avatar" aria-hidden>{initials(u.name)}</span>, title: u.name, sub: ROLES[u.role], end: !u.active && <State active={false} /> })} /></div>)}</Load>
       <FormDialog title={edit?.id ? 'Edit user' : 'Add a user'} open={!!edit} onClose={() => setEdit(null)} onSave={save} busy={busy} error={error} save={edit?.id ? 'Save changes' : 'Add user'}>
         <TextField label="Name" value={edit?.name ?? ''} onChange={(e) => setEdit({ ...edit, name: e.target.value })} error={error?.fields.name} />
         {!edit?.id && <TextField label="Email" type="email" value={edit?.email ?? ''} onChange={(e) => setEdit({ ...edit, email: e.target.value })} error={error?.fields.email} />}
@@ -76,7 +82,7 @@ function Users() {
 }
 
 function Areas() {
-  const list = useLoad<Area[]>('/admin/neighbourhoods')
+  const list = useLoad<Area[]>('/admin/neighbourhoods', { keep: true })
   const [edit, setEdit] = useState<(Partial<Omit<Area, 'need_index'>> & { need: string }) | null>(null)
   const { busy, error, run, setError } = useAction()
   const open = (a?: Area) => { setError(null); setEdit(a ? { ...a, need: String(a.need_index) } : { need: '' }) }
@@ -86,10 +92,13 @@ function Areas() {
     setEdit(null); list.reload()
   })
   return (
-    <Page title="Neighbourhoods" intro="The need index runs from 0 to 100 and counts towards each score. Changing it marks existing scores as out of date." action={<Button onClick={() => open()}>Add a neighbourhood</Button>}>
+    <Page title="Neighbourhoods" intro="The need index runs from 0 to 100 and counts towards each score. Changing it marks existing scores as out of date." add={{ label: 'Add a neighbourhood', onClick: () => open() }}>
       <Load from={list}>{(d) => (
-        <div className="panel panel-flush scroll"><table className="cards"><thead><tr><th>Neighbourhood</th><th className="right">Need index</th><th>Data source</th><th>Status</th><th><span className="sr">Actions</span></th></tr></thead>
-          <tbody>{d.map((a) => <tr key={a.id}><td className="strong">{a.name}</td><td className="right" data-label="Need index">{a.need_index}</td><td data-label="Source">{a.data_source}</td><td data-label="Status"><State active={a.active} /></td><td className="right"><Button kind="quiet" onClick={() => open(a)}>Edit<span className="sr"> {a.name}</span></Button></td></tr>)}</tbody></table></div>)}</Load>
+        <div className="panel panel-flush scroll"><DataTable label="Neighbourhoods" rows={d} rowKey={(a) => a.id} columns={[
+        { head: 'Neighbourhood', className: 'opens', by: (a) => a.name, cell: (a) => <button type="button" className="title-link" onClick={() => open(a)}><span className="sr">Edit </span>{a.name}</button> },
+        { head: 'Need index', right: true, by: (a) => a.need_index, cell: (a) => a.need_index }, { head: 'Data source', by: (a) => a.data_source, cell: (a) => a.data_source },
+        { head: 'Status', by: (a) => (a.active ? 'Active' : 'Deactivated'), cell: (a) => <State active={a.active} /> },
+      ]} phone={(a) => ({ onClick: () => open(a), title: a.name, sub: a.active ? a.data_source : 'Deactivated', end: <><span className="strong">{a.need_index}</span><span className="caption">need</span></> })} /></div>)}</Load>
       <FormDialog title={edit?.id ? 'Edit neighbourhood' : 'Add a neighbourhood'} open={!!edit} onClose={() => setEdit(null)} onSave={save} busy={busy} error={error} save={edit?.id ? 'Save changes' : 'Add neighbourhood'}>
         <TextField label="Name" value={edit?.name ?? ''} onChange={(e) => setEdit({ ...edit!, name: e.target.value })} error={error?.fields.name} />
         <TextField label="Need index" hint="A whole number from 0 to 100" inputMode="numeric" value={edit?.need ?? ''} onChange={(e) => setEdit({ ...edit!, need: e.target.value })} error={error?.fields.need_index} />
@@ -101,7 +110,7 @@ function Areas() {
 }
 
 function Categories() {
-  const list = useLoad<Category[]>('/admin/categories')
+  const list = useLoad<Category[]>('/admin/categories', { keep: true })
   const [edit, setEdit] = useState<Partial<Category> | null>(null)
   const { busy, error, run, setError } = useAction()
   const open = (c: Partial<Category>) => { setError(null); setEdit(c) }
@@ -110,10 +119,12 @@ function Categories() {
     setEdit(null); list.reload()
   })
   return (
-    <Page title="Categories" intro="Deactivated categories cannot be chosen for new requests. Old requests keep them." action={<Button onClick={() => open({})}>Add a category</Button>}>
+    <Page title="Categories" intro="Deactivated categories cannot be chosen for new requests. Old requests keep them." add={{ label: 'Add a category', onClick: () => open({}) }}>
       <Load from={list}>{(d) => (
-        <div className="panel panel-flush scroll"><table className="cards"><thead><tr><th>Category</th><th>Status</th><th><span className="sr">Actions</span></th></tr></thead>
-          <tbody>{d.map((c) => <tr key={c.id}><td className="strong">{c.name}</td><td data-label="Status"><State active={c.active} /></td><td className="right"><Button kind="quiet" onClick={() => open(c)}>Edit<span className="sr"> {c.name}</span></Button></td></tr>)}</tbody></table></div>)}</Load>
+        <div className="panel panel-flush scroll"><DataTable label="Categories" rows={d} rowKey={(c) => c.id} columns={[
+        { head: 'Category', className: 'opens', by: (c) => c.name, cell: (c) => <div className="with-icon"><CategoryIcon name={c.name} /><button type="button" className="title-link" onClick={() => open(c)}><span className="sr">Edit </span>{c.name}</button></div> },
+        { head: 'Status', by: (c) => (c.active ? 'Active' : 'Deactivated'), cell: (c) => <State active={c.active} /> },
+      ]} phone={(c) => ({ onClick: () => open(c), lead: <CategoryIcon name={c.name} />, title: c.name, end: !c.active && <State active={false} /> })} /></div>)}</Load>
       <FormDialog title={edit?.id ? 'Edit category' : 'Add a category'} open={!!edit} onClose={() => setEdit(null)} onSave={save} busy={busy} error={error} save={edit?.id ? 'Save changes' : 'Add category'}>
         <TextField label="Name" value={edit?.name ?? ''} onChange={(e) => setEdit({ ...edit, name: e.target.value })} error={error?.fields.name} />
         {edit?.id && <Active value={!!edit.active} onChange={(active) => setEdit({ ...edit, active })} />}
@@ -125,7 +136,7 @@ function Categories() {
 const WEIGHTS = [['urgency_weight', 'Urgency'], ['impact_weight', 'Public impact'], ['need_weight', 'Area need'], ['feasibility_weight', 'Feasibility']] as const
 
 function Scoring() {
-  const list = useLoad<Version[]>('/admin/scoring-versions')
+  const list = useLoad<Version[]>('/admin/scoring-versions', { keep: true })
   const [form, setForm] = useState<Record<string, string> | null>(null)
   const [activating, setActivating] = useState<Version | null>(null)
   const { busy, error, run, setError } = useAction()
@@ -139,13 +150,15 @@ function Scoring() {
     await api('/admin/scoring-versions', 'POST', { name: form!.name, ...Object.fromEntries(WEIGHTS.map(([k]) => [k, form![k].trim() || null])) })
     setForm(null); list.reload()
   })
+  const use = (v: Version) => (v.active ? <span className="strong">In use</span> : <Button kind="quiet" onClick={() => { setError(null); setActivating(v) }}>Use this version<span className="sr">, {v.name}</span></Button>)
   const activate = () => run(async () => { await api(`/admin/scoring-versions/${activating!.id}/activate`, 'POST'); setActivating(null); list.reload() })
   return (
-    <Page title="Scoring" intro="Each set of weights is a separate version. Old scores keep the version they were made with." action={<Button onClick={start}>Create a version</Button>}>
+    <Page title="Scoring" intro="Each set of weights is a separate version. Old scores keep the version they were made with." add={{ label: 'Create a version', onClick: () => start() }}>
       <Load from={list}>{(d) => (
-        <div className="panel panel-flush scroll"><table className="cards"><thead><tr><th>Version</th>{WEIGHTS.map(([k, t]) => <th key={k} className="right">{t}</th>)}<th>Status</th></tr></thead>
-          <tbody>{d.map((v) => <tr key={v.id}><td><div><span className="strong">{v.name}</span><p className="caption">{dateTime(v.created_at)}</p></div></td>{WEIGHTS.map(([k, t]) => <td key={k} className="right" data-label={t}>{v[k]}%</td>)}
-            <td data-label="Status">{v.active ? <span className="strong">In use</span> : <Button kind="quiet" onClick={() => { setError(null); setActivating(v) }}>Use this version<span className="sr">, {v.name}</span></Button>}</td></tr>)}</tbody></table></div>)}</Load>
+        <div className="panel panel-flush scroll"><DataTable label="Versions" rows={d} rowKey={(v) => v.id} columns={[
+        { head: 'Version', cell: (v) => <><span className="strong">{v.name}</span><p className="caption">{dateTime(v.created_at)}</p></> },
+        ...WEIGHTS.map(([k, t]): Column<Version> => ({ head: t, right: true, cell: (v) => `${v[k]}%` })), { head: 'Status', cell: use },
+      ]} phone={(v) => ({ title: v.name, sub: dateTime(v.created_at), end: use(v), children: <span className="caption">{WEIGHTS.map(([k, t]) => `${t} ${v[k]}%`).join(', ')}</span> })} /></div>)}</Load>
       <Notice>These weights belong to the formula. Settings decides whether the formula or the AI model sets the priority scores. With the AI model, the formula is still calculated for comparison, and it steps in when the model cannot answer.</Notice>
       <FormDialog title="Create a version" open={!!form} onClose={() => setForm(null)} onSave={save} busy={busy} error={error} save="Create version">
         <TextField label="Name" value={form?.name ?? ''} onChange={(e) => setForm({ ...form!, name: e.target.value })} error={error?.fields.name} />
@@ -167,12 +180,14 @@ interface Events { total: number; page: number; size: number; items: { id: numbe
 
 function History() {
   const [page, setPage] = useState(1)
-  const list = useLoad<Events>(`/admin/events?page=${page}`)
+  const list = useLoad<Events>(`/admin/events?page=${page}`, { keep: true })
   return (
     <Page title="Administration history" intro="Every change made by an administrator. It cannot be edited.">
       <Load from={list}>{(d) => (
-        <div className="panel panel-flush">{d.items.length ? <><div className="scroll"><table className="cards"><thead><tr><th>Change</th><th>Before</th><th>After</th><th>By</th></tr></thead>
-          <tbody>{d.items.map((e) => <tr key={e.id}><td><div><span className="strong">{e.subject}</span><p className="caption">{e.action.replaceAll('_', ' ')}</p></div></td><td data-label={e.old ? 'Before' : undefined}>{text(e.old)}</td><td data-label={e.new ? 'After' : undefined}>{text(e.new)}</td><td data-label="By"><div>{e.administrator}<p className="caption">{dateTime(e.at)}</p></div></td></tr>)}</tbody></table></div>
+        <div className="panel panel-flush">{d.items.length ? <><div className="scroll"><DataTable label="Changes" rows={d.items} rowKey={(e) => e.id} columns={[
+        { head: 'Change', cell: (e) => <><span className="strong">{e.subject}</span><p className="caption">{e.action.replaceAll('_', ' ')}</p></> }, { head: 'Before', cell: (e) => text(e.old) },
+        { head: 'After', cell: (e) => text(e.new) }, { head: 'By', className: 'nowrap', cell: (e) => <>{e.administrator}<p className="caption">{dateTime(e.at)}</p></> },
+      ]} phone={(e) => ({ title: e.subject, sub: `${e.action.replaceAll('_', ' ')}. ${e.administrator}, ${dateTime(e.at)}`, children: <dl className="pairs">{e.old && <><dt>Before</dt><dd>{text(e.old)}</dd></>}{e.new && <><dt>After</dt><dd>{text(e.new)}</dd></>}</dl> })} /></div>
           <Pager {...d} noun="change" onPage={setPage} /></> : <Empty title="No changes yet">Changes to users, areas, categories and weights will appear here.</Empty>}</div>)}</Load>
     </Page>
   )

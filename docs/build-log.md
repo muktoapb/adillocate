@@ -97,6 +97,19 @@ The whole process from start to finish, newest step last. Each step names what w
 - Requests are sent in groups of ten, and each group is saved before the next one starts.
 - **Known risk:** the title and description are written by the person asking for funding, and could try to talk the model into a higher score. The model is told to ignore that, but this is not a guarantee. The officer sees the reason and the formula's score beside it, and still decides.
 
+## Step 13. A redesign for phones and desktops (1 Jan 2027)
+
+- Mukto asked for the app to look and work like a native app when installed, on phones and on computers, to be easier to use, and to have sorting. PR 1 was merged first.
+- **One app, two layouts.** It is a web app that installs from the browser (a PWA). No separate Mac, Windows or phone program was made.
+- **Phones:** tabs at the bottom, large titles that shrink on scrolling, sheets that can be pulled down, pull to refresh, a main button within reach of the thumb, and full-screen forms.
+- **Desktop:** the window no longer scrolls as a page. A sidebar that can be narrowed, a toolbar, lists that fill the window, a menu for the account, and ⌘K or Ctrl+K to search for requests, pages and actions.
+- **Sorting:** 12 orders in the request queue, 13 on Priorities and 6 on My requests, by menu or by pressing a heading. The dashboard, report, comparison and administration tables sort too. Past runs and the history stay newest first.
+- **Easier to use:** status filters with counts, search and filters on Priorities, the number of waiting items on the first tab, progress steps on each request, and going back to the same place in a list.
+- The rank on Priorities now always counts every scored request. Before, it was the row number.
+- **Offline:** the app's own files are kept on the device, never answers from the server. It opens without a connection and says that it needs one.
+- **Bugs found by the new tests and fixed:** an older stored copy of the app could be used after an update, the stored files could be ignored offline, and the printed report lost its headings after the first page.
+- `design.md` is now version 2. Scoring, permissions and budget rules did not change.
+
 ## What comes next
 
 See `docs/status.md`. Add a new step here after each piece of work.
