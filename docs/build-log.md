@@ -86,6 +86,17 @@ The whole process from start to finish, newest step last. Each step names what w
 - It gave exactly the same score twice in only 36% of cases, though the order stayed similar (0.94).
 - **The formula still sets every score.** The full result is in `docs/ai-evaluation-openrouter.md`.
 
+## Step 12. DeepSeek sets the priority scores (31 Dec 2026)
+
+- Mukto decided that DeepSeek V4.1 Flash should set the scores, although it did not pass the plan's decision rule in step 11. The reason: there is not enough data.
+- **Settings** has a new choice, **What sets the priority score**: the AI model or the formula. It starts on the AI model.
+- Each score is asked for once and then saved with the model's name, its reason and the time. It changes only when an officer scores the request again. This matters because the model rarely gives exactly the same number twice.
+- The formula is still calculated each time and shown for comparison.
+- If the model cannot answer, a new request gets the formula's score with a label that says why. A request that already has a score keeps it, along with any adjustment by an officer.
+- Scores made with another method or model are marked out of date. Nothing is asked until an officer presses the button, which shows how many requests it will send.
+- Requests are sent in groups of ten, and each group is saved before the next one starts.
+- **Known risk:** the title and description are written by the person asking for funding, and could try to talk the model into a higher score. The model is told to ignore that, but this is not a guarantee. The officer sees the reason and the formula's score beside it, and still decides.
+
 ## What comes next
 
 See `docs/status.md`. Add a new step here after each piece of work.

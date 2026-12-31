@@ -6,7 +6,7 @@ Measured on 23 December 2026 on a 4-core development machine, with the app runni
 
 | Check | Result |
 |---|---|
-| Server tests on PostgreSQL | 77 of 77 pass (31 December 2026) |
+| Server tests on PostgreSQL | 81 of 81 pass (31 December 2026) |
 | Browser tests in Chromium | 12 of 12 pass (31 December 2026) |
 | Accessibility rules (axe, WCAG 2.2 A and AA) on every listed screen, at 375 px and 1360 px | No problems found |
 | Backup, and restore into an empty database | Row counts and total cost match; the uploaded file came back |
@@ -21,7 +21,7 @@ Measured on 23 December 2026 on a 4-core development machine, with the app runni
 | TC-03 Bad cost, field or file refused | `test_bad_values_save_nothing`, `test_files`, browser journey |
 | TC-04 Requests stay private | `test_requests_stay_private`, `test_files`, browser test |
 | TC-05 Disallowed status change refused | `test_disallowed_status_changes` |
-| TC-06 Same inputs, same score | `test_same_inputs_same_score` |
+| TC-06 Same inputs, same score | `test_same_inputs_same_score` (formula). AI scores are saved once: `test_ai_sets_the_score_once` |
 | TC-07 Override needs a reason | `test_overrides`, browser journey |
 | TC-08 Never over budget | `test_random_budgets_never_exceed_limits` (300 random cases) |
 | TC-09 Unvalidated request cannot be approved | `test_unvalidated_and_changed_requests_cannot_be_approved` |

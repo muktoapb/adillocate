@@ -146,7 +146,7 @@ function Scoring() {
         <div className="panel panel-flush scroll"><table className="cards"><thead><tr><th>Version</th>{WEIGHTS.map(([k, t]) => <th key={k} className="right">{t}</th>)}<th>Status</th></tr></thead>
           <tbody>{d.map((v) => <tr key={v.id}><td><div><span className="strong">{v.name}</span><p className="caption">{dateTime(v.created_at)}</p></div></td>{WEIGHTS.map(([k, t]) => <td key={k} className="right" data-label={t}>{v[k]}%</td>)}
             <td data-label="Status">{v.active ? <span className="strong">In use</span> : <Button kind="quiet" onClick={() => { setError(null); setActivating(v) }}>Use this version<span className="sr">, {v.name}</span></Button>}</td></tr>)}</tbody></table></div>)}</Load>
-      <Notice>The formula sets every score. If an AI model is connected in Settings, officers see its opinion beside the score, only for comparison.</Notice>
+      <Notice>These weights belong to the formula. Settings decides whether the formula or the AI model sets the priority scores. With the AI model, the formula is still calculated for comparison, and it steps in when the model cannot answer.</Notice>
       <FormDialog title="Create a version" open={!!form} onClose={() => setForm(null)} onSave={save} busy={busy} error={error} save="Create version">
         <TextField label="Name" value={form?.name ?? ''} onChange={(e) => setForm({ ...form!, name: e.target.value })} error={error?.fields.name} />
         <div className="cols">{WEIGHTS.map(([k, t]) => <TextField key={k} label={`${t} (%)`} inputMode="numeric" value={form?.[k] ?? ''} onChange={(e) => setForm({ ...form!, [k]: e.target.value })} error={error?.fields[k]} />)}</div>

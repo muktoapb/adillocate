@@ -19,6 +19,10 @@ Brackets show the 95% bootstrap range. The first round of answers is measured ag
 
 ## Decision
 
-The model does not pass, so the formula keeps setting every score. The model stays as a second opinion only.
+By the plan's decision rule the model does not pass, and the formula would keep setting every score.
+
+**Mukto chose to use the model anyway** on 31 December 2026, after seeing this result. The reason given: there is not enough data. This is a deliberate exception to the rule, not a pass. The results above do not show that the model ranks requests better than the formula. The plan also asks Mohamed and Zeinab to accept any replacement of the formula, and that is not recorded yet.
+
+The formula can be chosen again at any time under **Settings**.
 
 The two reviewers agreed only weakly with each other (weighted kappa 0.18, see `ai-evaluation.md`), which makes every result measured against them uncertain. The instructions to the model and the ratings were not changed to improve this result.

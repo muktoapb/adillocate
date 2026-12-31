@@ -1,6 +1,7 @@
-"""A second opinion from a language model through OpenRouter.
+"""Asks a language model, through OpenRouter, how strongly a request should be funded.
 
-The formula's score is the one in use. This module only asks and checks the answer; it never changes a score.
+This module only asks and checks the answer. app/routes/priorities.py decides whether the answer becomes the score
+or is shown beside the formula, as chosen in Settings.
 The sender, the neighbourhood's name, the reference number, the cost and files are not sent. A title or description
 can still mention people or places, so an administrator can stop those two from being sent.
 """
@@ -10,6 +11,7 @@ import hashlib
 import json
 import logging
 import re
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 import httpx
@@ -109,6 +111,12 @@ def ready_model(db: Session) -> str | None:
     return row.model if saved_key(row) else None
 
 
+def sets_score(db: Session) -> bool:
+    """Whether Settings asks for the AI model to set the score. True until someone chooses the formula."""
+    row = db.get(AiSettings, 1)
+    return row is None or row.score_with == "ai"
+
+
 def connect(db: Session) -> Connection:
     row = db.get(AiSettings, 1)
     key = saved_key(row)
@@ -183,6 +191,19 @@ def ask(connection: Connection, case: Case) -> Answer:
             502, "ai_answer", "The AI model gave an answer the app cannot use. Try again, or choose another model in Settings."
         ) from None
     return Answer(score=answer.score, reason=answer.reason.strip()[:600] or "No reason given.")
+
+
+def ask_all(connection: Connection, cases: list[Case]) -> list[Answer | AppError]:
+    """One answer or one plain problem for each case, in the same order."""
+
+    def one(case: Case) -> Answer | AppError:
+        try:
+            return ask(connection, case)
+        except AppError as problem:
+            return problem
+
+    with ThreadPoolExecutor(5) as pool:
+        return list(pool.map(one, cases))
 
 
 def list_models() -> list[dict]:

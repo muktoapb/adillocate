@@ -10,7 +10,7 @@ from sqlalchemy import text
 from app.db import SessionLocal
 from app.models import AiSettings
 from app.services import ai
-from tests.conftest import ok, scored
+from tests.conftest import ok, scenario, scored, validated
 
 KEY = "sk-or-v1-0123456789abcdefWXYZ"
 URL = "/api/admin/ai-settings"
@@ -37,7 +37,7 @@ def service():
 
 
 def save(admin, **fields):
-    return admin.put(URL, json={"model": ai.DEFAULT_MODEL, "send_text": True} | fields)
+    return admin.put(URL, json={"model": ai.DEFAULT_MODEL, "send_text": True, "score_with": "formula"} | fields)
 
 
 def item(officer):
@@ -58,7 +58,7 @@ def test_only_administrators_reach_the_settings(rep, officer, anon):
 def test_key_is_never_shown_or_stored_in_plain_text(admin):
     assert ok(admin.get(URL)) | {"suggested": 0} == {
         "has_key": False, "key_end": None, "key_unreadable": False, "model": ai.DEFAULT_MODEL, "send_text": True,
-        "suggested": 0}
+        "score_with": "ai", "suggested": 0}
     r = save(admin, api_key=f"  {KEY} ")
     assert ok(r)["key_end"] == "WXYZ"
     events = admin.get("/api/admin/events")
@@ -86,7 +86,7 @@ def test_bad_settings_are_refused(admin, fields, field):
 def test_opinion_is_kept_beside_the_score_and_changes_nothing(rep, officer, admin, service):
     scored(rep, officer)
     before = item(officer)
-    assert before["ai_opinion"] is None
+    assert before["ai_opinion"] is None and before["assessment"]["fallback"] == "No AI model was connected."
     assert ok(officer.get("/api/priorities"))["ai_model"] is None
     assert ask(officer, before["assessment"]["id"]).json()["error"]["code"] == "ai_not_set_up"
     ok(save(admin, api_key=KEY))
@@ -157,3 +157,76 @@ def test_model_list_and_check(admin, service):
     service.body = None
     ok(save(admin, api_key=KEY))
     assert ok(admin.post(URL + "/test"))["score"] == 82
+
+
+def run(officer, *ids):
+    return ok(officer.post("/api/priority-runs", json={"request_ids": ids}))
+
+
+def test_ai_sets_the_score_once(rep, officer, admin, service):
+    ok(save(admin, api_key=KEY, score_with="ai"))
+    r = scored(rep, officer)
+    assert r["score"] == 82 and r["priority"] == 82
+    i = item(officer)
+    a = i["assessment"]
+    assert (a["method"], a["version"], a["explanation"], a["formula_score"], a["fallback"]) == (
+        "ai", ai.DEFAULT_MODEL, "Homes flood.", 80.5, None)
+    assert not i["out_of_date"] and len(service.sent) == 1
+    # Looking again asks nothing and changes nothing. Only the budget sees the AI score.
+    assert item(officer) == i and len(service.sent) == 1
+    s = scenario(officer, budget=12_000_000)
+    assert s["options"][0]["scoring_versions"] == [ai.DEFAULT_MODEL]
+    assert s["options"][0]["total_priority"] == 82
+
+
+def test_changing_method_or_model_marks_scores(rep, officer, admin, service):
+    r = scored(rep, officer)
+    assert not item(officer)["out_of_date"]
+    ok(save(admin, api_key=KEY, score_with="ai"))
+    assert ok(officer.get("/api/priorities"))["outdated_ids"] == [r["id"]]
+    assert run(officer, r["id"])["scored"][0]["score"] == 82
+    ok(save(admin, model="other/model", score_with="ai"))
+    assert item(officer)["out_of_date"]
+    ok(save(admin, score_with="formula"))
+    assert item(officer)["out_of_date"]
+    assert run(officer, r["id"])["scored"][0]["score"] == 80.5
+    assert not item(officer)["out_of_date"]
+    # A missing key alone does not make AI scores wrong, and scoring again keeps them.
+    ok(save(admin, score_with="ai"))
+    run(officer, r["id"])
+    ok(save(admin, score_with="ai", remove_key=True))
+    assert not item(officer)["out_of_date"]
+    result = run(officer, r["id"])
+    assert not result["scored"] and "earlier score was kept" in result["skipped"][0]["reason"]
+    assert item(officer)["priority"] == 82
+
+
+def test_formula_steps_in_with_a_label(rep, officer, admin, service):
+    ok(save(admin, api_key=KEY, score_with="ai"))
+    service.content = httpx.ReadTimeout("slow")
+    r = scored(rep, officer)
+    i = item(officer)
+    assert r["score"] == 80.5 and i["assessment"]["method"] == "formula"
+    assert "did not answer" in i["assessment"]["fallback"] and i["out_of_date"]
+    # Failing again keeps the score and an officer's adjustment.
+    ok(officer.post(f"/api/assessments/{i['assessment']['id']}/override",
+                    json={"action": "adjust", "value": 90, "reason": "x"}))
+    assert not run(officer, r["id"])["scored"] and item(officer)["priority"] == 90
+    service.content = '{"score": 40, "reason": "It can wait."}'
+    assert run(officer, r["id"])["scored"][0]["score"] == 40
+
+
+def test_a_change_during_the_question_is_not_scored(rep, officer, admin, service):
+    ok(save(admin, api_key=KEY, score_with="ai"))
+    r = validated(rep, officer)
+
+    def slow(*args, **options):
+        with SessionLocal() as db:
+            db.execute(text("UPDATE neighbourhoods SET need_index = 5"))
+            db.commit()
+        return service(*args, **options)
+
+    with patch.object(ai.httpx, "request", slow):
+        result = run(officer, r["id"])
+    assert not result["scored"] and "changed while" in result["skipped"][0]["reason"]
+    assert officer.post("/api/priority-runs", json={"request_ids": list(range(1, 22))}).status_code == 422

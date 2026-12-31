@@ -1,6 +1,6 @@
 import re
 import secrets
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
@@ -76,6 +76,7 @@ class VersionCreate(BaseModel):
 class AiUpdate(BaseModel):
     model: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
     send_text: bool
+    score_with: Literal["ai", "formula"] = "ai"
     # Left out: the saved key stays.
     api_key: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = None
     remove_key: bool = False
@@ -257,6 +258,7 @@ def ai_json(row: AiSettings | None) -> dict:
         # The key is saved, but the database password it was encrypted with has changed.
         "key_unreadable": bool(row and row.api_key and key is None),
         "model": row.model if row else ai.DEFAULT_MODEL, "send_text": row.send_text if row else True,
+        "score_with": row.score_with if row else "ai",
         "suggested": ai.SUGGESTED,
     }
 
@@ -273,12 +275,12 @@ def save_ai_settings(body: AiUpdate, admin: Admin, db: Db):
     if body.api_key and not ai.KEY.fullmatch(body.api_key):
         raise field_error("api_key", "This does not look like an OpenRouter key. Copy the whole key and paste it again.")
     row = db.get(AiSettings, 1, with_for_update=True)
-    old = {"model": row.model, "send_text": row.send_text} if row else {}
+    old = {"model": row.model, "send_text": row.send_text, "score_with": row.score_with} if row else {}
     if row is None:
         row = AiSettings(id=1)
         db.add(row)
-    new = {"model": body.model, "send_text": body.send_text}
-    row.model, row.send_text = body.model, body.send_text
+    new = {"model": body.model, "send_text": body.send_text, "score_with": body.score_with}
+    row.model, row.send_text, row.score_with = body.model, body.send_text, body.score_with
     changes = {k: v for k, v in new.items() if old.get(k) != v}
     # The history says that the key changed, never what it is.
     if body.remove_key:

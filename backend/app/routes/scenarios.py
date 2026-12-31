@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field, StringConstraints, field_validator
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.config import settings
@@ -126,10 +126,11 @@ def create(body: Create, user: CurrentUser = Depends(officer), db: Session = Dep
         for r in rows
     ]
     by_id = {r.id: r for r in rows}
-    versions = list(db.scalars(
-        select(ScoringVersion.name).distinct()
-        .join(PriorityAssessment, PriorityAssessment.scoring_version_id == ScoringVersion.id)
-        .where(PriorityAssessment.id.in_([r.current_assessment_id for r in rows])).order_by(ScoringVersion.name)
+    scored_with = case((PriorityAssessment.method == "ai", PriorityAssessment.ai_model), else_=ScoringVersion.name)
+    versions = sorted(db.scalars(
+        select(scored_with).distinct().select_from(PriorityAssessment)
+        .join(ScoringVersion, PriorityAssessment.scoring_version_id == ScoringVersion.id)
+        .where(PriorityAssessment.id.in_([r.current_assessment_id for r in rows]))
     ))
     db.rollback()  # Give the connection back while the optimiser works.
 

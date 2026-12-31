@@ -38,6 +38,7 @@ export interface RequestDetail extends RequestSummary {
 export interface Factor { key: string; name: string; input: number; value: number; weight: number; points: string }
 export interface Assessment {
   id: number; score: number; factors: Factor[]; version: string; at: string; explanation: string
+  method: 'ai' | 'formula'; fallback: string | null; formula_version: string; formula_score: number
 }
 export interface Override {
   id: number; action: 'retain' | 'adjust' | 'reject'; original_value: number; new_value: number | null
@@ -49,7 +50,7 @@ export interface Priority extends RequestSummary {
 }
 export interface PriorityList {
   items: Priority[]; total: number; page: number; size: number; active_version: string; waiting_ids: number[]
-  ai_model: string | null
+  outdated_ids: number[]; ai_model: string | null; score_with: 'ai' | 'formula'
 }
 
 export type Policy = 'urgent_first' | 'balanced'

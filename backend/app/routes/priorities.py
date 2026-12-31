@@ -1,19 +1,20 @@
-from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field, StringConstraints
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.errors import AppError, field_error, not_found
-from app.models import AiOpinion, PriorityAssessment, PriorityOverride, Request, ScoringVersion, Status
+from app.models import AiOpinion, Neighbourhood, PriorityAssessment, PriorityOverride, Request, ScoringVersion, Status
 from app.routes.requests import summary
 from app.security import CurrentUser, officer
 from app.services import ai, scoring
 from app.services.lifecycle import clear_score, lock, move, record
+
+AI_BATCH = 20  # Requests in one call when the AI model answers, so that no call takes minutes.
 
 router = APIRouter(tags=["priorities"])
 
@@ -47,47 +48,88 @@ def inputs_of(r: Request) -> dict:
     }
 
 
-def score_request(db: Session, r: Request, version: ScoringVersion, officer_id: int) -> PriorityAssessment:
-    """Save a new score for a locked request. Earlier scores are kept."""
+def case_of(r: Request) -> ai.Case:
+    return ai.Case(**inputs_of(r), category=r.category.name, title=r.title, description=r.description)
+
+
+def score_request(
+    db: Session, r: Request, version: ScoringVersion, officer_id: int, answer: ai.Answer | None = None,
+    model: str | None = None, fallback: str | None = None,
+) -> PriorityAssessment:
+    """Save a new score for a locked request: the AI model's answer if there is one, otherwise the formula's.
+
+    Earlier scores are kept.
+    """
     inputs = inputs_of(r)
     result = scoring.calculate(inputs, weights(version))
     a = PriorityAssessment(
         request_id=r.id, scoring_version_id=version.id, inputs=inputs, input_hash=result.input_hash,
-        factors=result.factors, score=result.score, officer_id=officer_id,
+        factors=result.factors, score=result.score if answer is None else Decimal(answer.score),
+        method="formula" if answer is None else "ai", ai_model=answer and model, ai_reason=answer and answer.reason,
+        formula_score=result.score, fallback=fallback, officer_id=officer_id,
     )
     db.add(a)
     db.flush()
-    note = f"{result.score:.2f} using {version.name}"
+    note = f"{a.score:.2f} using {model if answer else version.name}"
     if r.status == Status.validated:
         move(db, r, Status.decision_pending, officer_id, "scored", note)
     else:
         r.version += 1
         record(db, r, officer_id, "rescored", note, r.status)
-    r.current_assessment_id, r.priority = a.id, result.score
+    r.current_assessment_id, r.priority = a.id, a.score
     return a
 
 
 @router.post("/priority-runs")
 def run(body: Run, user: CurrentUser = Depends(officer), db: Session = Depends(get_db)):
+    ids = sorted(set(body.request_ids))
+    wanted = ai.sets_score(db)
+    connection = ai.connect(db) if wanted and ai.ready_model(db) else None
+    cases, answers = {}, {}
+    if connection:
+        if len(ids) > AI_BATCH:
+            raise field_error("request_ids", f"The AI model can score {AI_BATCH} requests at a time.")
+        rows = db.scalars(select(Request).where(
+            Request.id.in_(ids), Request.status.in_([Status.validated, Status.decision_pending])
+        ))
+        cases = {r.id: case_of(r) for r in rows if None not in inputs_of(r).values()}
+        # Nothing is locked, and the database connection is given back, while waiting for the model.
+        db.close()
+        answers = dict(zip(cases, ai.ask_all(connection, list(cases.values())), strict=True))
+
     version = active_version(db)
     scored, skipped = [], []
-    for request_id in sorted(set(body.request_ids)):
+    for request_id in ids:
         r = lock(db, request_id)
         if r.status not in (Status.validated, Status.decision_pending):
             skipped.append({"reference": r.reference, "reason": "Only validated requests can be scored."})
             continue
+        answer, fallback = answers.get(request_id), None
+        if request_id in cases and cases[request_id] != case_of(r):
+            skipped.append({"reference": r.reference, "reason": "It changed while the AI model was reading it. Score it again."})
+            continue
+        if isinstance(answer, AppError):
+            answer, fallback = None, answer.message
+        elif wanted and not connection:
+            fallback = "No AI model was connected."
+        if fallback and r.current_assessment_id:
+            # A failed call must not replace a score that is already there, or remove an officer's adjustment.
+            current = db.get(PriorityAssessment, r.current_assessment_id)
+            if connection or current.method == "ai":
+                skipped.append({"reference": r.reference, "reason": f"{fallback} The earlier score was kept."})
+                continue
         try:
-            a = score_request(db, r, version, user.id)
+            a = score_request(db, r, version, user.id, answer, connection and connection.model, fallback)
         except scoring.MissingInputs as problem:
             skipped.append({"reference": r.reference, "reason": str(problem)})
             continue
-        scored.append({"request_id": r.id, "reference": r.reference, "score": a.score})
+        scored.append({"request_id": r.id, "reference": r.reference, "score": a.score, "fallback": a.fallback})
     db.commit()
-    return {"scored": scored, "skipped": skipped, "version": version.name}
+    return {"scored": scored, "skipped": skipped, "version": connection.model if connection else version.name}
 
 
 class AskAi(BaseModel):
-    assessment_ids: list[int] = Field(min_length=1, max_length=20)
+    assessment_ids: list[int] = Field(min_length=1, max_length=AI_BATCH)
 
 
 @router.post("/ai-opinions")
@@ -102,19 +144,12 @@ def ask_ai(body: AskAi, user: CurrentUser = Depends(officer), db: Session = Depe
     if not rows:
         raise AppError(409, "changed", "These scores are no longer in use. Load the latest scores and try again.")
     cases = [
-        (a.id, r.reference, ai.Case(**a.inputs, category=r.category.name, title=r.title, description=r.description))
+        (a.id, r.reference, case_of(r))
         for a, r in rows
     ]
     db.close()  # Give the database connection back while waiting for the model.
 
-    def one(case: ai.Case):
-        try:
-            return ai.ask(connection, case)
-        except AppError as problem:
-            return problem
-
-    with ThreadPoolExecutor(5) as pool:
-        answers = list(pool.map(one, [case for _, _, case in cases]))
+    answers = ai.ask_all(connection, [case for _, _, case in cases])
     failed = []
     for (assessment_id, reference, _), answer in zip(cases, answers, strict=True):
         if isinstance(answer, AppError):
@@ -141,9 +176,27 @@ def override_json(o: PriorityOverride) -> dict:
 
 def assessment_json(a: PriorityAssessment) -> dict:
     return {
-        "id": a.id, "score": a.score, "factors": a.factors, "version": a.scoring_version.name, "at": a.at,
-        "input_hash": a.input_hash, "explanation": scoring.explain(a.score, a.factors),
+        "id": a.id, "score": a.score, "factors": a.factors, "version": a.scored_with, "at": a.at,
+        "input_hash": a.input_hash, "method": a.method, "fallback": a.fallback,
+        "formula_version": a.scoring_version.name, "formula_score": a.score if a.method == "formula" else a.formula_score,
+        "explanation": a.ai_reason if a.method == "ai" else scoring.explain(a.score, a.factors),
     }
+
+
+def outdated(db: Session, version: ScoringVersion) -> ColumnElement[bool]:
+    """Scores that would be made differently now. Expects assessments joined to requests and neighbourhoods."""
+    now = func.jsonb_build_object(
+        "urgency", Request.confirmed_urgency, "people", Request.confirmed_people,
+        "need_index", Neighbourhood.need_index, "feasibility", Request.feasibility,
+    )
+    a = PriorityAssessment
+    if not ai.sets_score(db):
+        return or_(a.method != "formula", a.scoring_version_id != version.id, a.inputs != now)
+    model = ai.ready_model(db)
+    if model is None:
+        # AI scores stay valid while the connection is missing.
+        return or_((a.method == "formula") & (a.scoring_version_id != version.id), a.inputs != now)
+    return or_(a.method != "ai", a.ai_model != model, a.inputs != now)
 
 
 @router.get("/priorities")
@@ -176,6 +229,12 @@ def ranked(
         for o in db.scalars(select(AiOpinion).where(AiOpinion.assessment_id.in_(ids)).order_by(AiOpinion.id))
     }
     active = active_version(db)
+    old = db.scalars(
+        select(Request.id).join(PriorityAssessment, PriorityAssessment.id == Request.current_assessment_id)
+        .join(Neighbourhood, Neighbourhood.id == Request.neighbourhood_id)
+        .where(Request.status == Status.decision_pending, outdated(db, active)).order_by(Request.id)
+    ).all()
+    outdated_ids = set(old)
     items = []
     for rank, r in enumerate(rows, (page - 1) * size + 1):
         a = assessments[r.current_assessment_id]
@@ -184,11 +243,12 @@ def ranked(
             "rank": rank, "priority": r.priority, "assessment": assessment_json(a),
             "override": o and override_json(o),
             "ai_opinion": opinion_json(opinions[a.id]) if a.id in opinions else None,
-            "out_of_date": a.scoring_version_id != active.id or a.inputs != inputs_of(r),
+            "out_of_date": r.id in outdated_ids,
         })
     waiting = db.scalars(select(Request.id).where(Request.status == Status.validated).order_by(Request.id).limit(500))
     return {"items": items, "total": total, "page": page, "size": size, "active_version": active.name,
-            "waiting_ids": waiting.all(), "ai_model": ai.ready_model(db)}
+            "waiting_ids": waiting.all(), "outdated_ids": old[:500],
+            "ai_model": ai.ready_model(db), "score_with": "ai" if ai.sets_score(db) else "formula"}
 
 
 @router.get("/requests/{request_id}/priority-history")

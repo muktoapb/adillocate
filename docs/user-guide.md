@@ -12,8 +12,9 @@
 
 1. **Request queue:** open a submitted request and choose **Start review**.
 2. **Review:** confirm or correct the urgency, people and cost, and rate the feasibility. You can also ask a question or reject the request with a reason. The original values are kept.
-3. **Priorities:** choose **Score validated requests**. Select a row to see the points behind its score. You can keep, adjust or reject the recommendation, always with a reason.
-   If an AI model is connected, **Ask the AI model** adds its own suggestion from 0 to 100 and a short reason. It is only for comparison and never changes a score.
+3. **Priorities:** choose **Score validated requests**. Select a row to see what set its score, the reason, and the formula's points. You can keep, adjust or reject the recommendation, always with a reason.
+   The AI model or the formula sets the score, as chosen in Settings. If the AI model cannot answer, the formula is used and labelled. Scores marked out of date can be scored again with one button, which shows how many requests it covers.
+   When the formula is chosen, **Ask the AI model** adds a second opinion that changes nothing.
 4. **Scenarios:** enter a budget and compare options.
    - *Urgent-first* goes down the list by urgency and skips what no longer fits.
    - *Balanced* finds the highest total priority without giving one area more than its limit.
@@ -29,7 +30,7 @@ If something changed after you ran a scenario, approval stops and nothing is sav
 - **Users:** adding a user shows a temporary password once. They must change it at first sign-in.
 - **Neighbourhoods and categories:** deactivate what is no longer used. Old requests keep it.
 - **Scoring:** create a version with weights that total 100%, then choose **Use this version**. Old scores stay and are marked out of date.
-- **Settings:** paste an OpenRouter API key, choose a model from the list or type its name, and save. **Test the connection** asks about an invented case. Each question costs a very small amount of your OpenRouter credit. Untick **Send the title and description** if they could hold personal details.
+- **Settings:** paste an OpenRouter API key, choose a model from the list or type its name, and save. **Test the connection** asks about an invented case. **What sets the priority score** switches between the AI model and the formula. Each question costs a very small amount of your OpenRouter credit. Untick **Send the title and description** if they could hold personal details.
 - **History:** every administrative change, with its old and new values.
 
 Administrators cannot see requests or approve funding, so control of the scoring stays separate from control of the money.
