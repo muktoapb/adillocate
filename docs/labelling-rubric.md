@@ -36,4 +36,4 @@ Zeinab keeps the two test sheets until training is finished. Mohamed does not se
 cd backend && python -m ml.train
 ```
 
-This writes `docs/ai-evaluation.md` and `ml/model.joblib`. Commit both and deploy. New scores then show the experimental result beside the formula. The command stops and names the sheet if a rating is missing.
+This writes `docs/ai-evaluation.md` and `ml/model.joblib`. Commit both. Since 31 December 2026 the app no longer shows this model's result. The command stops and names the sheet if a rating is missing.

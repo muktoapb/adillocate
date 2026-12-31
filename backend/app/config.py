@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     # Per server process. Processes x pool size must stay below PostgreSQL's connection limit.
     db_pool_size: int = 15
     scenario_time_limit_seconds: float = 10.0
-    ml_model_path: str = "ml/model.joblib"
+    openrouter_url: str = "https://openrouter.ai/api/v1"
     api_docs: bool = False
     seed_demo: bool = False
     demo_password: str = ""

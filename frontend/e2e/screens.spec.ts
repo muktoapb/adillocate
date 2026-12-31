@@ -5,7 +5,7 @@ import { signIn, type Who } from './helpers'
 const SCREENS: Record<string, string[]> = {
   representative: ['/requests', '/requests/new/edit', '/password'],
   officer: ['/queue', '/queue?q=nothing-matches', '/queue?status=in_review', '/priorities', '/scenarios', '/scenarios/3', '/dashboard', '/report', '/requests'],
-  admin: ['/admin/users', '/admin/neighbourhoods', '/admin/categories', '/admin/scoring', '/admin/history'],
+  admin: ['/admin/users', '/admin/neighbourhoods', '/admin/categories', '/admin/scoring', '/admin/settings', '/admin/history'],
 }
 
 for (const [who, addresses] of Object.entries(SCREENS)) {

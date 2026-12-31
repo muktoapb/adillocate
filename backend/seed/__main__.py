@@ -279,7 +279,7 @@ def main() -> None:
         password = settings.demo_password or secrets.token_urlsafe(12)
         if len(password) < 12:
             sys.exit("DEMO_PASSWORD must be at least 12 characters.")
-        tables = ", ".join(t.name for t in Base.metadata.sorted_tables)
+        tables = ", ".join(t.name for t in Base.metadata.sorted_tables if t.name != "ai_settings")
         db.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
         db.execute(text("ALTER SEQUENCE request_reference_seq RESTART"))
         seeder = Seeder(db)

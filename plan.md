@@ -260,6 +260,8 @@ This also prevents two officers from funding the same request through different 
 
 **The app never depends on this working.** The formula produces the live scores. The ML result appears beside it, labelled **Experimental**.
 
+> **Changed on 31 December 2026:** the trained model did not pass, and Mukto chose a ready-made language model from OpenRouter to set the scores instead. That model did not pass the decision rule below either. The formula can be chosen again in Settings. See `docs/change-log.md`. The rest of this section describes the original experiment.
+
 There is no chatbot or language model in this system. "AI" here means the scoring, the trained model and the optimiser.
 
 ### Data and labels [D]

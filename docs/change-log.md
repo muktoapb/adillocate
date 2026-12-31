@@ -16,5 +16,10 @@ The nine changes in section 19 of `plan.md` stand, except that change 9 is updat
 | `GET /scenarios/{id}` returns every option from that run | The comparison screen always needs them together |
 | New routes: `/scenarios/eligible` and `/requests/{id}/priority-history` | The scenario and priority screens need them |
 | New table `login_failures`; `requests` also holds the current score, a version number and submission keys | Shared sign-in limits, stale-edit checks and protection against double sending |
-| The machine-learning model cannot be activated in the app | No model has passed the decision rule. Replacing the formula would be a separate, deliberate change |
+| A language model from OpenRouter replaces the team's trained model (31 December 2026). Section 8 said there would be no language model | Mukto's decision, after the trained model missed its target |
+| The title and description of a request can be sent to that model. Section 8 kept descriptions out | Reading the words is what a language model adds. An administrator can turn this off in Settings, and only providers that do not collect data are used |
+| New tables `ai_settings` and `ai_opinions`, new routes under `/admin/ai-settings` and `/ai-opinions` | The key and the opinions need a place |
+| DeepSeek V4.1 Flash sets the priority scores instead of the formula (31 December 2026), **although it did not pass the decision rule in section 8** | Mukto's decision: there is not enough data. The formula is one choice away in Settings and steps in when the model cannot answer |
+| The same inputs no longer always give the same score (TC-06 holds for the formula only) | A language model can answer differently each time, so each answer is saved once and kept |
+| The team's own trained model cannot be used in the app | It missed its target |
 | Browser tests are in `frontend/e2e/` | They share the interface's installed packages |

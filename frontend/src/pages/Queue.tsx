@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { api } from '../api/client'
 import { useAction, useLoad } from '../api/hooks'
+import { scoreRequests } from '../api/scoring'
 import type { Reference, RequestList } from '../api/types'
 import { Page } from '../components/Page'
 import { Button, Empty, ErrorNotice, Load, Notice, Pager, Select, Status, STATUSES, statusText, TextField } from '../components/ui'
@@ -13,7 +13,8 @@ export default function Queue() {
   const [q, setQ] = useState(params.get('q') ?? '')
   const search = useDebounced(q)
   const [picked, setPicked] = useState<number[]>([])
-  const [result, setResult] = useState<{ scored: unknown[]; skipped: { reference: string; reason: string }[] } | null>(null)
+  const [result, setResult] = useState('')
+  const [done, setDone] = useState(0)
   const { busy, error, run } = useAction()
   const reference = useLoad<Reference>('/reference-data')
   const page = Number(params.get('page')) || 1
@@ -28,8 +29,8 @@ export default function Queue() {
   const scoreable = list.data?.items.filter((r) => r.status === 'validated').map((r) => r.id) ?? []
   const toggle = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
   const scorePicked = () => run(async () => {
-    setResult(await api('/priority-runs', 'POST', { request_ids: picked }))
-    setPicked([]); list.reload()
+    setResult('')
+    try { setResult(await scoreRequests(picked, setDone)) } finally { setPicked([]); list.reload() }
   })
   return (
     <Page title="Request queue" intro="Check new requests, then score the validated ones.">
@@ -51,8 +52,8 @@ export default function Queue() {
         </Select>
       </div>
       <ErrorNotice error={error} />
-      {result && <Notice kind="success" title={`${plural(result.scored.length, 'request')} scored`} action={<div><Link to="/priorities">See the priorities</Link></div>}>
-        {result.skipped.map((s) => <p key={s.reference}>{s.reference}: {s.reason}</p>)}</Notice>}
+      {result && <Notice kind="success" action={<div><Link to="/priorities">See the priorities</Link></div>}>{result}</Notice>}
+      {busy && <p role="status" className="caption">Scored {done} of {plural(picked.length, 'request')}. Keep this page open.</p>}
       <Load from={list}>
         {(d) => (
           <section className="panel panel-flush" aria-label="Requests">

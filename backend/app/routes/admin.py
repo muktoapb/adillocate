@@ -1,6 +1,6 @@
 import re
 import secrets
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
@@ -10,8 +10,9 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.errors import AppError, field_error, not_found
-from app.models import AdminEvent, Category, Neighbourhood, Role, ScoringVersion, User, UserSession
+from app.models import AdminEvent, AiSettings, Category, Neighbourhood, Role, ScoringVersion, User, UserSession
 from app.security import CurrentUser, administrator, hasher
+from app.services import ai
 
 router = APIRouter(prefix="/admin", tags=["administration"])
 
@@ -70,6 +71,15 @@ class VersionCreate(BaseModel):
     impact_weight: int = Field(ge=0, le=100)
     need_weight: int = Field(ge=0, le=100)
     feasibility_weight: int = Field(ge=0, le=100)
+
+
+class AiUpdate(BaseModel):
+    model: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
+    send_text: bool
+    score_with: Literal["ai", "formula"] = "ai"
+    # Left out: the saved key stays.
+    api_key: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] | None = None
+    remove_key: bool = False
 
 
 def user_json(u: User) -> dict:
@@ -239,6 +249,64 @@ def activate(version_id: int, admin: Admin, db: Db):
         log(db, admin, "scoring_version_activated", v.name, {"active": old}, {"active": v.name})
         db.commit()
     return version_json(v)
+
+
+def ai_json(row: AiSettings | None) -> dict:
+    key = ai.saved_key(row)
+    return {
+        "has_key": key is not None, "key_end": key and key[-4:],
+        # The key is saved, but the database password it was encrypted with has changed.
+        "key_unreadable": bool(row and row.api_key and key is None),
+        "model": row.model if row else ai.DEFAULT_MODEL, "send_text": row.send_text if row else True,
+        "score_with": row.score_with if row else "ai",
+        "suggested": ai.SUGGESTED,
+    }
+
+
+@router.get("/ai-settings")
+def ai_settings(_: Admin, db: Db):
+    return ai_json(db.get(AiSettings, 1))
+
+
+@router.put("/ai-settings")
+def save_ai_settings(body: AiUpdate, admin: Admin, db: Db):
+    if not ai.MODEL_NAME.fullmatch(body.model):
+        raise field_error("model", f"Enter the name as OpenRouter shows it, such as {ai.DEFAULT_MODEL}.")
+    if body.api_key and not ai.KEY.fullmatch(body.api_key):
+        raise field_error("api_key", "This does not look like an OpenRouter key. Copy the whole key and paste it again.")
+    row = db.get(AiSettings, 1, with_for_update=True)
+    old = {"model": row.model, "send_text": row.send_text, "score_with": row.score_with} if row else {}
+    if row is None:
+        row = AiSettings(id=1)
+        db.add(row)
+    new = {"model": body.model, "send_text": body.send_text, "score_with": body.score_with}
+    row.model, row.send_text, row.score_with = body.model, body.send_text, body.score_with
+    changes = {k: v for k, v in new.items() if old.get(k) != v}
+    # The history says that the key changed, never what it is.
+    if body.remove_key:
+        if row.api_key:
+            changes["api_key"] = "removed"
+        row.api_key = None
+    elif body.api_key:
+        row.api_key, changes["api_key"] = ai.encrypt(body.api_key), "replaced" if row.api_key else "added"
+    if changes:
+        log(db, admin, "ai_settings_changed", "AI model", {k: old[k] for k in changes if k in old} or None, changes)
+    db.commit()
+    return ai_json(row)
+
+
+@router.get("/ai-settings/models")
+def ai_models(_: Admin):
+    return ai.list_models()
+
+
+@router.post("/ai-settings/test")
+def test_ai(_: Admin, db: Db):
+    """Ask about an invented case, so nothing from a real request is sent."""
+    connection = ai.connect(db)
+    db.close()  # Give the database connection back while waiting for the model.
+    answer = ai.ask(connection, ai.EXAMPLE)
+    return {"model": connection.model, "score": answer.score, "reason": answer.reason}
 
 
 @router.get("/events")

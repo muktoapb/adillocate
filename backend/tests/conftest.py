@@ -9,7 +9,8 @@ os.environ["DATABASE_URL"] = os.environ.get(
 )
 os.environ["COOKIE_SECURE"] = "false"
 os.environ["UPLOAD_DIR"] = tempfile.mkdtemp()
-os.environ["ML_MODEL_PATH"] = "does-not-exist"
+# Nothing listens here, so a test can never reach the real service.
+os.environ["OPENROUTER_URL"] = "http://127.0.0.1:9/api/v1"
 
 import pytest
 from alembic import command

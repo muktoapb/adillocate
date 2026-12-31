@@ -206,6 +206,13 @@ class ScoringVersion(Base):
 
 class PriorityAssessment(Base):
     __tablename__ = "priority_assessments"
+    __table_args__ = (
+        CheckConstraint(
+            "method = 'formula' OR (method = 'ai' AND ai_model IS NOT NULL AND ai_reason IS NOT NULL"
+            " AND formula_score IS NOT NULL)",
+            name="assessment_method",
+        ),
+    )
     id: Mapped[int] = mapped_column(primary_key=True)
     request_id: Mapped[int] = mapped_column(ForeignKey("requests.id"), index=True)
     scoring_version_id: Mapped[int] = mapped_column(ForeignKey("scoring_versions.id"))
@@ -213,11 +220,54 @@ class PriorityAssessment(Base):
     input_hash: Mapped[str] = mapped_column(String(64))
     factors: Mapped[list] = mapped_column(JSONB)
     score: Mapped[Decimal] = mapped_column(Numeric(5, 2))
+    # What set the score. The formula's own result, inputs and factors are kept in both cases.
+    method: Mapped[str] = mapped_column(String(10), default="formula", server_default="formula")
+    ai_model: Mapped[str | None] = mapped_column(String(120))
+    ai_reason: Mapped[str | None] = mapped_column(Text)
+    formula_score: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    # Why the formula was used although the AI model was chosen in Settings.
+    fallback: Mapped[str | None] = mapped_column(Text)
+    # From the team's own trained model, used until 31 December 2026. Kept so old records stay complete.
     ml_score: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     ml_version: Mapped[str | None] = mapped_column(String(60))
     officer_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     at: Mapped[datetime] = created()
     scoring_version: Mapped[ScoringVersion] = relationship(lazy="joined")
+
+    @property
+    def scored_with(self) -> str:
+        return self.ai_model if self.method == "ai" else self.scoring_version.name
+
+
+class AiSettings(Base):
+    """One row: how the app reaches the language model."""
+
+    __tablename__ = "ai_settings"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="ai_settings_one_row"),
+        CheckConstraint(one_of("score_with", ["ai", "formula"]), name="ai_settings_score_with"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    # Encrypted by app/services/ai.py, so the key cannot be read from a database backup.
+    api_key: Mapped[str | None] = mapped_column(Text)
+    model: Mapped[str] = mapped_column(String(120))
+    send_text: Mapped[bool] = mapped_column(Boolean, default=True)
+    score_with: Mapped[str] = mapped_column(String(10), default="ai", server_default="ai")
+
+
+class AiOpinion(Base):
+    """What a language model suggested beside a formula score. Shown for comparison and never used in a calculation."""
+
+    __tablename__ = "ai_opinions"
+    __table_args__ = (CheckConstraint("score BETWEEN 0 AND 100", name="ai_opinion_score"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    assessment_id: Mapped[int] = mapped_column(ForeignKey("priority_assessments.id"), index=True)
+    model: Mapped[str] = mapped_column(String(120))
+    score: Mapped[int]
+    reason: Mapped[str] = mapped_column(Text)
+    text_sent: Mapped[bool]
+    officer_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    at: Mapped[datetime] = created()
 
 
 class PriorityOverride(Base):
