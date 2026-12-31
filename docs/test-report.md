@@ -6,8 +6,8 @@ Measured on 23 December 2026 on a 4-core development machine, with the app runni
 
 | Check | Result |
 |---|---|
-| Server tests on PostgreSQL | 56 of 56 pass |
-| Browser tests in Chromium | 11 of 11 pass, after one fix (the dashboard was too wide on phones) |
+| Server tests on PostgreSQL | 77 of 77 pass (31 December 2026) |
+| Browser tests in Chromium | 12 of 12 pass (31 December 2026) |
 | Accessibility rules (axe, WCAG 2.2 A and AA) on every listed screen, at 375 px and 1360 px | No problems found |
 | Backup, and restore into an empty database | Row counts and total cost match; the uploaded file came back |
 | Restart of every container | The app returned with all its data |
@@ -51,6 +51,8 @@ DEMO_PASSWORD=... python backend/tests/load.py https://your-staging-domain 200 6
 
 ## Not checked yet
 
+- The OpenRouter connection with a real key. The tests use a stand-in that answers in the documented format.
+- How well the chosen model agrees with the team's ratings.
 - Firefox and Edge.
 - A person using a screen reader. Automatic rules find only some accessibility problems.
 - Usability sessions (target: 80% of participants finish the three tasks unaided).

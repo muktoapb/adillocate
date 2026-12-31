@@ -38,18 +38,18 @@ export interface RequestDetail extends RequestSummary {
 export interface Factor { key: string; name: string; input: number; value: number; weight: number; points: string }
 export interface Assessment {
   id: number; score: number; factors: Factor[]; version: string; at: string; explanation: string
-  ml_score: number | null; ml_version: string | null
 }
 export interface Override {
   id: number; action: 'retain' | 'adjust' | 'reject'; original_value: number; new_value: number | null
   reason: string; officer: string; at: string
 }
+export interface AiOpinion { score: number; reason: string; model: string; text_sent: boolean; at: string }
 export interface Priority extends RequestSummary {
-  rank: number; priority: number; assessment: Assessment; override: Override | null; out_of_date: boolean
+  rank: number; priority: number; assessment: Assessment; override: Override | null; ai_opinion: AiOpinion | null; out_of_date: boolean
 }
 export interface PriorityList {
   items: Priority[]; total: number; page: number; size: number; active_version: string; waiting_ids: number[]
-  ml_available: boolean
+  ai_model: string | null
 }
 
 export type Policy = 'urgent_first' | 'balanced'

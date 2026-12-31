@@ -1,15 +1,17 @@
 # Status
 
-As of 23 December 2026.
+As of 31 December 2026.
 
 ## Finished
 
-FR-1 to FR-14, all 12 screens, demo data, containers, backups, the machine-learning code, tests and these documents.
+FR-1 to FR-14, all 12 screens, demo data, containers, backups, the machine-learning experiment, a second opinion from an OpenRouter model, tests and these documents.
 
 ## Left to do, and who can do it
 
 | Task | Who | How |
 |---|---|---|
+| Add an OpenRouter key and test the connection | Mukto | **Settings**, signed in as the administrator |
+| Compare the chosen model with the team's ratings | Mukto | `docker compose run --rm adillocate-api python -m ml.evaluate_openrouter` |
 | Deploy on Dokploy with a domain | Mukto | `docs/deployment.md` |
 | Copy backups outside the server | Mukto | Volume Backups in Dokploy |
 | Usability test with at least five people | The team | Section 13 of `plan.md` |

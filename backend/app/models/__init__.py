@@ -213,11 +213,39 @@ class PriorityAssessment(Base):
     input_hash: Mapped[str] = mapped_column(String(64))
     factors: Mapped[list] = mapped_column(JSONB)
     score: Mapped[Decimal] = mapped_column(Numeric(5, 2))
+    # From the team's own trained model, used until 31 December 2026. Kept so old records stay complete.
     ml_score: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     ml_version: Mapped[str | None] = mapped_column(String(60))
     officer_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     at: Mapped[datetime] = created()
     scoring_version: Mapped[ScoringVersion] = relationship(lazy="joined")
+
+
+class AiSettings(Base):
+    """One row: how the app reaches the language model."""
+
+    __tablename__ = "ai_settings"
+    __table_args__ = (CheckConstraint("id = 1", name="ai_settings_one_row"),)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    # Encrypted by app/services/ai.py, so the key cannot be read from a database backup.
+    api_key: Mapped[str | None] = mapped_column(Text)
+    model: Mapped[str] = mapped_column(String(120))
+    send_text: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class AiOpinion(Base):
+    """What a language model suggested for one score. Shown for comparison and never used in a calculation."""
+
+    __tablename__ = "ai_opinions"
+    __table_args__ = (CheckConstraint("score BETWEEN 0 AND 100", name="ai_opinion_score"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    assessment_id: Mapped[int] = mapped_column(ForeignKey("priority_assessments.id"), index=True)
+    model: Mapped[str] = mapped_column(String(120))
+    score: Mapped[int]
+    reason: Mapped[str] = mapped_column(Text)
+    text_sent: Mapped[bool]
+    officer_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    at: Mapped[datetime] = created()
 
 
 class PriorityOverride(Base):

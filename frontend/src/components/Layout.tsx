@@ -1,6 +1,6 @@
 import {
   ChartColumn, ClipboardList, FileText, FolderTree, History, KeyRound, ListOrdered, LogOut, MapPin, Menu, Scale,
-  SlidersHorizontal, Users, X, type LucideIcon,
+  Settings, SlidersHorizontal, Users, X, type LucideIcon,
 } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
@@ -19,7 +19,7 @@ const LINKS: Record<Role, [string, string, LucideIcon][]> = {
   administrator: [
     ['/admin/users', 'Users', Users], ['/admin/neighbourhoods', 'Neighbourhoods', MapPin],
     ['/admin/categories', 'Categories', FolderTree], ['/admin/scoring', 'Scoring', SlidersHorizontal],
-    ['/admin/history', 'History', History],
+    ['/admin/settings', 'Settings', Settings], ['/admin/history', 'History', History],
   ],
 }
 const ROLE: Record<Role, string> = { representative: 'Community representative', officer: 'Council officer', administrator: 'Administrator' }

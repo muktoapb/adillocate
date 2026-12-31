@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from typing import Annotated, Literal
 
@@ -8,10 +9,10 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.errors import AppError, field_error, not_found
-from app.models import PriorityAssessment, PriorityOverride, Request, ScoringVersion, Status
+from app.models import AiOpinion, PriorityAssessment, PriorityOverride, Request, ScoringVersion, Status
 from app.routes.requests import summary
 from app.security import CurrentUser, officer
-from app.services import ml, scoring
+from app.services import ai, scoring
 from app.services.lifecycle import clear_score, lock, move, record
 
 router = APIRouter(tags=["priorities"])
@@ -50,11 +51,9 @@ def score_request(db: Session, r: Request, version: ScoringVersion, officer_id: 
     """Save a new score for a locked request. Earlier scores are kept."""
     inputs = inputs_of(r)
     result = scoring.calculate(inputs, weights(version))
-    experiment = ml.predict(inputs, r.category.name)
     a = PriorityAssessment(
         request_id=r.id, scoring_version_id=version.id, inputs=inputs, input_hash=result.input_hash,
         factors=result.factors, score=result.score, officer_id=officer_id,
-        ml_score=experiment and experiment[0], ml_version=experiment and experiment[1],
     )
     db.add(a)
     db.flush()
@@ -87,6 +86,54 @@ def run(body: Run, user: CurrentUser = Depends(officer), db: Session = Depends(g
     return {"scored": scored, "skipped": skipped, "version": version.name}
 
 
+class AskAi(BaseModel):
+    assessment_ids: list[int] = Field(min_length=1, max_length=20)
+
+
+@router.post("/ai-opinions")
+def ask_ai(body: AskAi, user: CurrentUser = Depends(officer), db: Session = Depends(get_db)):
+    """Ask the language model about scores in use. This never changes a score, a priority or a status."""
+    connection = ai.connect(db)
+    rows = db.execute(
+        select(PriorityAssessment, Request).join(Request, Request.current_assessment_id == PriorityAssessment.id)
+        .where(PriorityAssessment.id.in_(set(body.assessment_ids)), Request.status == Status.decision_pending)
+        .order_by(PriorityAssessment.id)
+    ).all()
+    if not rows:
+        raise AppError(409, "changed", "These scores are no longer in use. Load the latest scores and try again.")
+    cases = [
+        (a.id, r.reference, ai.Case(**a.inputs, category=r.category.name, title=r.title, description=r.description))
+        for a, r in rows
+    ]
+    db.close()  # Give the database connection back while waiting for the model.
+
+    def one(case: ai.Case):
+        try:
+            return ai.ask(connection, case)
+        except AppError as problem:
+            return problem
+
+    with ThreadPoolExecutor(5) as pool:
+        answers = list(pool.map(one, [case for _, _, case in cases]))
+    failed = []
+    for (assessment_id, reference, _), answer in zip(cases, answers, strict=True):
+        if isinstance(answer, AppError):
+            failed.append({"reference": reference, "reason": answer.message})
+            continue
+        db.add(AiOpinion(
+            assessment_id=assessment_id, model=connection.model, score=answer.score, reason=answer.reason,
+            text_sent=connection.send_text, officer_id=user.id,
+        ))
+    if len(failed) == len(cases):
+        raise next(a for a in answers if isinstance(a, AppError))
+    db.commit()
+    return {"answered": len(cases) - len(failed), "failed": failed}
+
+
+def opinion_json(o: AiOpinion) -> dict:
+    return {"score": o.score, "reason": o.reason, "model": o.model, "text_sent": o.text_sent, "at": o.at}
+
+
 def override_json(o: PriorityOverride) -> dict:
     return {"id": o.id, "action": o.action, "original_value": o.original_value, "new_value": o.new_value,
             "reason": o.reason, "officer": o.officer.name, "at": o.at}
@@ -96,7 +143,6 @@ def assessment_json(a: PriorityAssessment) -> dict:
     return {
         "id": a.id, "score": a.score, "factors": a.factors, "version": a.scoring_version.name, "at": a.at,
         "input_hash": a.input_hash, "explanation": scoring.explain(a.score, a.factors),
-        "ml_score": a.ml_score, "ml_version": a.ml_version,
     }
 
 
@@ -124,6 +170,11 @@ def ranked(
             select(PriorityOverride).where(PriorityOverride.assessment_id.in_(ids)).order_by(PriorityOverride.id)
         )
     }
+    # Later rows replace earlier ones, so each score keeps its newest opinion.
+    opinions = {
+        o.assessment_id: o
+        for o in db.scalars(select(AiOpinion).where(AiOpinion.assessment_id.in_(ids)).order_by(AiOpinion.id))
+    }
     active = active_version(db)
     items = []
     for rank, r in enumerate(rows, (page - 1) * size + 1):
@@ -132,11 +183,12 @@ def ranked(
         items.append(summary(r) | {
             "rank": rank, "priority": r.priority, "assessment": assessment_json(a),
             "override": o and override_json(o),
+            "ai_opinion": opinion_json(opinions[a.id]) if a.id in opinions else None,
             "out_of_date": a.scoring_version_id != active.id or a.inputs != inputs_of(r),
         })
     waiting = db.scalars(select(Request.id).where(Request.status == Status.validated).order_by(Request.id).limit(500))
     return {"items": items, "total": total, "page": page, "size": size, "active_version": active.name,
-            "waiting_ids": waiting.all(), "ml_available": ml.available()}
+            "waiting_ids": waiting.all(), "ai_model": ai.ready_model(db)}
 
 
 @router.get("/requests/{request_id}/priority-history")

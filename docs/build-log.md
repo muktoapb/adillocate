@@ -65,6 +65,18 @@ The whole process from start to finish, newest step last. Each step names what w
 - The formula stays in use.
 - The two test reviewers agreed only weakly (weighted kappa 0.18), so the comparison is uncertain.
 
+## Step 10. A ready-made AI model through OpenRouter (31 Dec 2026)
+
+- Mukto chose to use a ready-made model instead of training one, because the trained model missed its target. The app no longer shows the trained model's result. Its data, code and report stay as a record.
+- Administrators have a new **Settings** page: an OpenRouter key, a model list, a box to type any other model, and a connection test.
+- The default is `deepseek/deepseek-v4.1-flash-1214`, the cheaper of the two suggested. OpenRouter listed it at about US$0.03 per million tokens (pieces of words) in and US$0.15 out on 31 December 2026.
+- Officers can ask for an opinion on one request or on a whole page. The answer, its reason, the model and the time are kept permanently. **The formula still sets every score.**
+- The key is encrypted with a value made from the database password, so a database backup alone does not reveal it. It is never shown again or written to the history. If the database password changes, the key must be pasted again.
+- The app only uses providers that do not collect data. The sender, the neighbourhood's name, the reference, the cost and files are not sent. The title and description are sent unless an administrator turns that off.
+- A request's own words could try to steer the model. The model is told to ignore that, and its opinion cannot change anything.
+- `python -m ml.evaluate_openrouter` compares the chosen model with the team's 50 held-out cases, using the same measures as step 9.
+- **Not yet done:** nothing has been sent to the real OpenRouter. The tests use a stand-in.
+
 ## What comes next
 
 See `docs/status.md`. Add a new step here after each piece of work.
