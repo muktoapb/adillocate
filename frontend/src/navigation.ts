@@ -30,3 +30,5 @@ export function useBack(parent: string | undefined) {
     else navigate(parent ?? '/')
   }
 }
+
+export const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches

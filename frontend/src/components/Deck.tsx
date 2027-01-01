@@ -3,16 +3,15 @@ import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } fr
 import { Link } from 'react-router'
 import type { Priority } from '../api/types'
 import { money, number, plural, score } from '../format'
-import { useWide } from '../navigation'
+import { calm, useWide } from '../navigation'
 import type { usePlan } from '../plan'
-import { calm, categoryTone } from '../tone'
-import { Scene } from './Scene'
-import { Button, factorInput, Spark } from './ui'
+import { CategoryIcon } from './Category'
+import { Button, ScoreBar, Spark } from './ui'
 
 const FAR = 110
 
 /** One scored request at a time. Right adds it to the plan, left leaves it for later. Neither approves anything. */
-export function Deck({ items, plan, onExplain, onShow, more }: { items: Priority[]; plan: ReturnType<typeof usePlan>; onExplain: (id: number) => void; onShow: (category?: string) => void; more?: () => void }) {
+export function Deck({ items, plan, onExplain, more }: { items: Priority[]; plan: ReturnType<typeof usePlan>; onExplain: (id: number) => void; more?: () => void }) {
   const gone = new Set([...plan.later, ...plan.picked.map((p) => p.id)])
   const deck = items.filter((i) => !gone.has(i.id))
   const item = deck[0] as Priority | undefined
@@ -23,14 +22,13 @@ export function Deck({ items, plan, onExplain, onShow, more }: { items: Priority
   const wide = useWide()
   const [said, setSaid] = useState('')
   const category = item?.category?.name
-  useEffect(() => { onShow(category) }, [category, onShow])
   useEffect(() => () => clearTimeout(timer.current), [])
 
   const draw = (x: number, smooth: boolean) => {
     const c = card.current
     if (!c) return
     c.style.transition = smooth ? '' : 'none'
-    c.style.transform = x ? `translateX(${x}px) rotate(${x / 26}deg)` : ''
+    c.style.transform = x ? `translateX(${x}px) rotate(${x / 60}deg)` : ''
     c.style.setProperty('--yes', String(Math.min(1, Math.max(0, x / FAR))))
     c.style.setProperty('--no', String(Math.min(1, Math.max(0, -x / FAR))))
   }
@@ -90,22 +88,17 @@ export function Deck({ items, plan, onExplain, onShow, more }: { items: Priority
   const a = item.assessment, adjusted = item.override?.action === 'adjust'
   const [whole, part] = score(item.priority).split('.')
   const figure = <><span aria-hidden>{whole}<small>.{part}</small></span><span className="sr">{score(item.priority)} of 100</span></>
-  const source = <><Spark size={20} />{adjusted ? 'Your adjusted priority' : 'The system recommends'}</>
+  const source = <><Spark size={18} />{adjusted ? 'Your adjusted priority' : 'The system recommends'}</>
   return (
     <section className="deck" aria-label="Cards" onKeyDown={keys}>
       <p className="sr" role="status">{said}</p>
-      <div className="deck-score">
-        <div><p className="deck-source">{source}</p><p className="deck-number">{figure}</p><p className="deck-why">{a.explanation}</p></div>
-        <div><p className="deck-place">Number {number(item.rank)}</p><p>{number(deck.length)} still to look at</p></div>
-      </div>
       <div className="pile">
         <div className="card back two" aria-hidden /><div className="card back one" aria-hidden />
         <article className="card" key={item.id} ref={card} aria-label={item.title} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={(e) => up(e, true)}>
-          <div className="row between card-top"><span className="card-tag" style={{ background: categoryTone(category) }}>{category}</span><Link to={`/requests/${item.id}`} draggable={false}>{item.reference}<span className="sr">, open request</span></Link></div>
-          <div className="card-score"><p className="deck-number">{figure}</p><p className="deck-why">{source}</p></div>
-          <h2 className={item.title.length > 60 ? 'long' : ''}>{item.title}</h2>
+          <div className="row between card-top"><span className="card-tag"><CategoryIcon name={category} />{category}</span><Link to={`/requests/${item.id}`} draggable={false}>{item.reference}<span className="sr">, open request</span></Link></div>
+          <div className="card-score"><p className="deck-number">{figure}</p><p className="deck-source">{source}</p></div>
+          <h2>{item.title}</h2>
           <p className="card-text">{item.description}</p>
-          <Scene category={category} />
           <dl className="card-facts">
             <div><dt>Cost</dt><dd>{money(item.cost_sen!)}</dd></div><div><dt>People affected</dt><dd>{number(item.people!)}</dd></div>
             <div><dt>Neighbourhood</dt><dd>{item.neighbourhood?.name}</dd></div>
@@ -114,18 +107,22 @@ export function Deck({ items, plan, onExplain, onShow, more }: { items: Priority
           <span className="stamp yes" aria-hidden>Add</span><span className="stamp no" aria-hidden>Later</span>
         </article>
       </div>
-      <div className="deck-why-blocks">
-        <h2>{a.method === 'ai' ? `The formula gives ${score(a.formula_score)}` : `Why ${score(a.score)}?`}</h2>
-        <ul>{a.factors.map((f) => <li key={f.key} style={{ flexGrow: Math.max(1, Number(f.points)) }}><span><strong>{f.name}</strong><span className="caption">{factorInput(f)}, weight {f.weight}%</span></span><span className="deck-points">{f.points}<span className="sr"> points</span></span></li>)}</ul>
-      </div>
       <div className="deck-foot">
         <div className="deck-buttons">
           <Button kind="secondary" className="big" onClick={() => go(false)}>Later</Button>
           <Button kind="secondary" className="big undo" disabled={!plan.steps.length} onClick={plan.undo} aria-label="Undo" title="Undo"><Undo2 size={22} aria-hidden /></Button>
           <Button className="big" onClick={() => go(true)}>Add to plan</Button>
         </div>
-        {summary}
       </div>
+      <aside className="deck-side">
+        <p className="muted">Number {number(item.rank)} by priority. {number(deck.length)} still to look at.</p>
+        <div className="stack">
+          <h2>{a.method === 'ai' ? `The formula gives ${score(a.formula_score)}` : `Why ${score(a.score)}?`}</h2>
+          <ScoreBar factors={a.factors} />
+          <p className="muted">{a.explanation}</p>
+        </div>
+        {summary}
+      </aside>
     </section>
   )
 }

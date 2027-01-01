@@ -5,10 +5,7 @@ import { type ApiError, api } from '../api/client'
 import { useAction, useLoad } from '../api/hooks'
 import type { FileInfo, Reference, RequestDetail } from '../api/types'
 import { Page } from '../components/Page'
-import { Scene } from '../components/Scene'
 import { Button, Choices, Dialog, ErrorNotice, FieldError, Load, MoneyField, Notice, Select, TextArea, TextField } from '../components/ui'
-import { useWide } from '../navigation'
-import { categoryTone } from '../tone'
 import { money, number, parseMoney, time, URGENCY } from '../format'
 import { parsePeople, useDraft } from './useDraft'
 
@@ -27,7 +24,6 @@ export function RequestForm() {
   const submitKey = useRef(crypto.randomUUID())
   const file = useRef<HTMLInputElement>(null)
   const top = useRef<HTMLHeadingElement>(null)
-  const wide = useWide()
   const sending = useAction()
   const upload = useAction()
   const removing = useAction()
@@ -104,7 +100,7 @@ export function RequestForm() {
   ]
   if (draft.loadError) return <Page title="New request"><Load from={{ data: null, error: draft.loadError, loading: false, reload: draft.reload, set: () => {} }}>{() => null}</Load></Page>
   return (
-    <Page title={server?.title || 'New request'} back="/requests" tone={f.category_id && reference.data ? categoryTone(name(reference.data.categories, f.category_id)) : undefined}>
+    <Page title={server?.title || 'New request'} back="/requests">
       <ol className="steps" aria-label="Steps">
         {STEPS.map((s, n) => <li key={s} className={n < step ? 'done' : ''} aria-current={n === step ? 'step' : undefined}>{s}</li>)}
       </ol>
@@ -112,7 +108,6 @@ export function RequestForm() {
       {draft.saveError && <SaveProblem error={draft.saveError} retry={draft.save} latest={draft.discardLocal} />}
       <Load from={{ ...reference, data: draft.ready ? reference.data : null }}>
         {(lists) => (
-          <div className="with-preview">
           <form className="panel stack stack-6 narrow-form" noValidate onSubmit={(e) => { e.preventDefault(); step === 3 ? send() : next() }}>
             <h2 ref={top} tabIndex={-1} style={{ outline: 'none' }}>{STEPS[step]}</h2>
             {step === 0 && <>
@@ -167,21 +162,6 @@ export function RequestForm() {
               <Button kind="quiet" icon={Trash2} onClick={() => setDeleting(true)}>Delete draft</Button>
             </div>
           </form>
-          {/* The card officers will see, filled in while the person types. It repeats the form, so screen readers skip it. */}
-          {wide && (
-            <div className="preview" aria-hidden>
-              <h2>How officers will see it</h2>
-              <div className="card">
-                <div className="row"><span className="card-tag" style={{ background: 'var(--page)' }}>{f.category_id ? name(lists.categories, f.category_id) : 'Category'}</span></div>
-                <h2 className={f.title.length > 60 ? 'long' : ''}>{f.title.trim() || 'Your title'}</h2>
-                <Scene category={f.category_id ? name(lists.categories, f.category_id) : undefined} />
-                <dl className="card-facts">
-                  <div><dt>Cost</dt><dd>{typeof cost === 'number' ? money(cost) : 'RM'}</dd></div><div><dt>People affected</dt><dd>{typeof people === 'number' ? number(people) : '0'}</dd></div>
-                  <div><dt>Neighbourhood</dt><dd>{f.neighbourhood_id ? name(lists.neighbourhoods, f.neighbourhood_id) : 'Where'}</dd></div>
-                </dl>
-              </div>
-            </div>)}
-          </div>
         )}
       </Load>
       <Dialog open={deleting} title="Delete this draft?" onClose={() => setDeleting(false)}>

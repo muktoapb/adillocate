@@ -8,8 +8,8 @@
   "scope": "/",
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone"],
-  "background_color": "#8fd0f5",
-  "theme_color": "#8fd0f5",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "categories": ["government", "productivity"],
   "screenshots": [
     { "src": "/screens/phone.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Priorities as swipe cards" },

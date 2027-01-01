@@ -5,7 +5,6 @@ import { useAction, useLoad } from '../api/hooks'
 import type { RequestDetail } from '../api/types'
 import { Page } from '../components/Page'
 import { Button, Dialog, Empty, ErrorNotice, Load, MoneyField, Select, Status, TextArea, TextField } from '../components/ui'
-import { categoryTone } from '../tone'
 import { FEASIBILITY, moneyText, parseMoney, URGENCY } from '../format'
 import { Conversation, Files, show } from './RequestDetails'
 import { parsePeople } from './useDraft'
@@ -49,7 +48,7 @@ export default function Review() {
     navigate(`/requests/${id}`, { replace: true })
   })
   return (
-    <Page title={r ? `Review: ${r.title}` : 'Review'} back={`/requests/${id}`} tone={r?.category ? categoryTone(r.category.name) : undefined} intro={r && <span className="row"><span>{r.reference}</span><Status value={r.status} /></span>}>
+    <Page title={r ? `Review: ${r.title}` : 'Review'} back={`/requests/${id}`} intro={r && <span className="row"><span>{r.reference}</span><Status value={r.status} /></span>}>
       <Load from={request}>
         {(r) => r.status !== 'in_review' ? (
           <div className="panel"><Empty title="This request is not in review" action={<Link className="btn secondary" to={`/requests/${id}`}>Open the request</Link>}>Its status has changed, so there is nothing to review here.</Empty></div>

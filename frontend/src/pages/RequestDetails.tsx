@@ -6,10 +6,8 @@ import { useAction, useLoad } from '../api/hooks'
 import type { RequestDetail } from '../api/types'
 import { useUser } from '../auth'
 import { Page } from '../components/Page'
-import { Scene } from '../components/Scene'
 import { Timeline } from '../components/Timeline'
 import { Button, Dialog, ErrorNotice, Load, Notice, Progress, Status, TextArea } from '../components/ui'
-import { categoryTone } from '../tone'
 import { dateTime, FEASIBILITY, money, number, score, URGENCY } from '../format'
 import { fileSize } from './RequestForm'
 
@@ -76,7 +74,7 @@ export function RequestDetails() {
     : r.status === 'decision_pending' ? <Button kind="secondary" onClick={() => setReopening(true)}>Reopen review</Button>
     : r.status === 'deferred' ? <Button busy={busy} onClick={() => act('return_to_round')}>Return to a round</Button> : null)
   return (
-    <Page title={r?.title ?? 'Request'} action={action || undefined} back={officer ? '/queue' : '/requests'} tone={r?.category ? categoryTone(r.category.name) : undefined}
+    <Page title={r?.title ?? 'Request'} action={action || undefined} back={officer ? '/queue' : '/requests'}
       intro={r && <span className="row"><span>{r.reference ?? 'Draft'}</span><Status value={r.status} /></span>}>
       <Load from={request}>
         {(r) => (
@@ -84,7 +82,7 @@ export function RequestDetails() {
             {state?.sent && r.status === 'submitted' && <Notice kind="success" title="Your request has been sent">Your reference number is <strong>{r.reference}</strong>. An officer will review it, and you can follow its progress on this page.</Notice>}
             {answered && <Notice kind="success">Your reply has been sent. An officer will continue the review.</Notice>}
             {!reopening && <ErrorNotice error={error} action={error?.code === 'changed' || error?.code === 'not_allowed_now' ? <div><Button kind="secondary" onClick={() => { request.reload() }}>Load the latest version</Button></div> : undefined} />}
-            <div className="hero"><Scene category={r.category?.name} /><section className="panel"><Progress status={r.status} /></section></div>
+            <section className="panel"><Progress status={r.status} /></section>
             {!officer && open && (
               <section className="panel stack">
                 <h2>An officer has a question</h2>

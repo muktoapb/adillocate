@@ -12,25 +12,25 @@ import type { Loaded } from '../api/hooks'
 import type { Factor, StatusName } from '../api/types'
 import { number, percent, plural, score } from '../format'
 
-const STATUS: Record<StatusName, [string, string, string, LucideIcon]> = {
-  draft: ['Draft', 'ink-muted', 'neutral-tint', PencilLine],
-  submitted: ['Submitted', 'blue-action', 'blue-tint', Send],
-  in_review: ['In review', 'blue-action', 'blue-tint', Eye],
-  clarification: ['Clarification requested', 'plum', 'plum-tint', MessageCircleQuestionMark],
-  validated: ['Validated', 'teal', 'teal-tint', Check],
-  decision_pending: ['Decision pending', 'amber-ink', 'amber-tint', Clock],
-  approved: ['Approved', 'success', 'success-tint', CircleCheck],
-  deferred: ['Deferred', 'ink-muted', 'neutral-tint', CirclePause],
-  rejected: ['Rejected', 'danger', 'danger-tint', CircleX],
+const STATUS: Record<StatusName, [string, string, LucideIcon]> = {
+  draft: ['Draft', 'ink-muted', PencilLine],
+  submitted: ['Submitted', 'blue', Send],
+  in_review: ['In review', 'blue', Eye],
+  clarification: ['Clarification requested', 'plum', MessageCircleQuestionMark],
+  validated: ['Validated', 'teal', Check],
+  decision_pending: ['Decision pending', 'ink-muted', Clock],
+  approved: ['Approved', 'success', CircleCheck],
+  deferred: ['Deferred', 'ink-muted', CirclePause],
+  rejected: ['Rejected', 'danger', CircleX],
 }
 export const STATUSES = Object.keys(STATUS) as StatusName[]
 export const statusText = (s: StatusName) => STATUS[s][0]
 
 export function Status({ value }: { value: StatusName }) {
-  const [text, color, background, Icon] = STATUS[value]
+  const [text, color, Icon] = STATUS[value]
   return (
-    <span className="status" style={{ color: `var(--${color})`, background: `var(--${background})` }}>
-      <Icon size={16} aria-hidden />{text}
+    <span className="status">
+      <Icon size={16} aria-hidden style={{ color: `var(--${color})` }} />{text}
     </span>
   )
 }
@@ -211,28 +211,21 @@ export function Spark({ size = 18 }: { size?: number }) {
   return <Sparkle size={size} fill="currentColor" aria-hidden />
 }
 
-const FACTOR_COLOUR: Record<string, string> = { urgency: 'chart-1', impact: 'chart-2', need: 'chart-3', feasibility: 'chart-4' }
 export const factorInput = (f: Factor) =>
   ({ urgency: `level ${f.input} of 5`, impact: plural(f.input, 'person', 'people'), need: `index ${f.input}`, feasibility: `rated ${f.input} of 5` })[f.key]
 
+/** The four parts of a score. Each bar shows how many of that part's points were earned. */
 export function ScoreBar({ factors }: { factors: Factor[] }) {
   return (
-    <div className="stack stack-2">
-      <div className="bar" aria-hidden>
-        {factors.filter((f) => Number(f.points) > 0).map((f) => (
-          <i key={f.key} style={{ width: `${f.points}%`, background: `var(--${FACTOR_COLOUR[f.key]})` }} />
-        ))}
-      </div>
-      <ul className="stack stack-2">
-        {factors.map((f) => (
-          <li className="factor" key={f.key}>
-            <b style={{ background: `var(--${FACTOR_COLOUR[f.key]})` }} aria-hidden />
-            <span>{f.name} <span className="caption">{factorInput(f)}, weight {f.weight}%</span></span>
-            <span className="num strong">{f.points}<span className="sr"> points</span></span>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ul className="stack">
+      {factors.map((f) => (
+        <li className="factor" key={f.key}>
+          <span>{f.name} <span className="caption">{factorInput(f)}</span></span>
+          <span className="num strong">{f.points}<span className="sr"> points</span> <span className="caption">of {f.weight}</span></span>
+          <div className="bar" aria-hidden><i style={{ width: `${Math.min(100, (Number(f.points) / (Number(f.weight) || 1)) * 100)}%`, background: 'var(--navy)' }} /></div>
+        </li>
+      ))}
+    </ul>
   )
 }
 
