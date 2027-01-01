@@ -127,6 +127,12 @@ The whole process from start to finish, newest step last. Each step names what w
 - Mukto asked for the Poppins font. It now sets every heading, number and text, from files kept in the app, so nothing loads from Google.
 - Letter spacing, line heights and the text size in desktop tables were adjusted to it. Poppins is a little wider for text and narrower for headings than the font before it (Archivo).
 
+## Step 16. Merged to main, ready for Dokploy (1 Jan 2027)
+
+- Mukto approved the new design. PR 2 is merged into a new `main` branch, which is the one to deploy.
+- Rehearsed a first deployment from `compose.yml` alone, behind a proxy with HTTPS: an empty database filled itself, sign-in gave a secure cookie, a backup was made and restored, and the data survived a redeployment.
+- `docs/deployment.md` now matches Dokploy's current screens; its Isolated Deployments option has been retired.
+
 ## What comes next
 
 See `docs/status.md`. Add a new step here after each piece of work.
