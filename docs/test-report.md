@@ -7,7 +7,7 @@ Measured on 23 December 2026 on a 4-core development machine, with the app runni
 | Check | Result |
 |---|---|
 | Server tests on PostgreSQL | 82 of 82 pass (1 January 2027) |
-| Browser tests in Chromium | 18 of 18 pass (1 January 2027) |
+| Browser tests in Chromium | 19 of 19 pass (1 January 2027) |
 | Accessibility rules (axe, WCAG 2.2 A and AA) on every listed screen, at 375 px and 1360 px | No problems found |
 | Backup, and restore into an empty database | Row counts and total cost match; the uploaded file came back |
 | Restart of every container | The app returned with all its data |

@@ -24,7 +24,7 @@ test('a request goes from draft to an approved scenario', async ({ browser }) =>
   await rep.locator('input[type=file]').setInputFiles({ name: 'drain.png', mimeType: 'image/png', buffer: PNG })
   await expect(rep.getByRole('link', { name: /drain.png/ })).toBeVisible()
   await rep.getByRole('button', { name: 'Continue' }).click()
-  await expect(rep.getByText('RM 12,500.50')).toBeVisible()
+  await expect(rep.locator('form').getByText('RM 12,500.50')).toBeVisible()
   await rep.getByRole('button', { name: 'Send request' }).click()
   await expect(rep.getByText('Your request has been sent')).toBeVisible()
   const reference = (await rep.locator('.notice strong').innerText()).trim()
