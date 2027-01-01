@@ -12,9 +12,8 @@ FR-1 to FR-14, all 12 screens, demo data, containers, backups, the machine-learn
 |---|---|---|
 | Score the existing requests with the AI model | Mukto | **Priorities**, signed in as the officer |
 | Accept the AI model in place of the formula, as section 8 of the plan asks | Mohamed and Zeinab | Record it in `docs/ai-evaluation-openrouter.md` |
-| Look at the new design and say what to change | Mukto | `docs/screens/`, or the app itself |
 | Try the installed app on a real iPhone and Android phone | Mukto | After Dokploy: phones install it only over HTTPS |
-| Deploy on Dokploy with a domain | Mukto | `docs/deployment.md` |
+| Deploy `main` on Dokploy with a domain | Mukto | `docs/deployment.md` |
 | Copy backups outside the server | Mukto | Volume Backups in Dokploy |
 | Usability test with at least five people | The team | Section 13 of `plan.md` |
 | Speed test and restore on the real server | Salauddin or Islam | `docs/test-report.md`, `docs/deployment.md` |
