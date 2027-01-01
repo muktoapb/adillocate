@@ -110,6 +110,18 @@ The whole process from start to finish, newest step last. Each step names what w
 - **Bugs found by the new tests and fixed:** an older stored copy of the app could be used after an update, the stored files could be ignored offline, and the printed report lost its headings after the first page.
 - `design.md` is now version 2. Scoring, permissions and budget rules did not change.
 
+## Step 14. The Cards look, with a town on the dashboard (1 Jan 2027)
+
+- After trying step 13, Mukto asked for a "very modern UI, interactive and creative". Three clickable directions were made, and Mukto chose **Cards, with the City map**.
+- **Every screen changed:** one bold colour behind white cards, very large type (Archivo), round buttons, and pictures for each category. The desktop sidebar became a row along the top.
+- **Priorities opens as cards.** Swipe right to add a request to your plan, left to leave it for later. Buttons, arrow keys and **Undo** do the same. A switch shows the earlier list, with its explanation beside it.
+- **A swipe approves nothing.** In the sample the button said "Approve", but funding can only be approved by comparing and confirming a budget, and that rule did not change. The plan is kept in the browser tab, and **Plan a budget** opens Scenarios with only those requests.
+- **The dashboard has a town.** Each neighbourhood is a block, and its height shows money requested, money approved, need or the number of requests. The tables with the same figures are still below it.
+- While a representative writes a request on a computer, the card that officers will see fills in beside the form.
+- `GET /priorities` now also returns each description, for the cards. Scoring, permissions and budget rules did not change.
+- Narrowing the sidebar (⌘B) is gone, because there is no sidebar.
+- `design.md` is now version 3.
+
 ## What comes next
 
 See `docs/status.md`. Add a new step here after each piece of work.

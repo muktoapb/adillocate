@@ -1,10 +1,11 @@
-import { Banknote, CircleCheck, ClipboardList, Flag, HandCoins } from 'lucide-react'
+import { Banknote, ChevronLeft, ChevronRight, CircleCheck, ClipboardList, Flag, HandCoins } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useLoad } from '../api/hooks'
 import type { Reference, StatusName } from '../api/types'
+import { City } from '../components/City'
 import { DataTable } from '../components/DataTable'
-import { SortSelect } from '../components/ListBar'
+import { Chips, SortSelect } from '../components/ListBar'
 import { Page } from '../components/Page'
 import { Button, Empty, Load, Select, Status, STATUSES, TextField } from '../components/ui'
 import { amount, money, number, percent, plural } from '../format'
@@ -32,6 +33,7 @@ export default function Dashboard() {
       <Load from={data}>
         {(d) => d.requests === 0 ? <div className="panel"><Empty title="No results for these filters" action={<Button kind="secondary" onClick={() => setF(NONE)}>Clear filters</Button>}>Choose a wider date range or another area.</Empty></div> : (
           <>
+            {d.neighbourhoods.length > 1 && <Town areas={d.neighbourhoods} onOnly={(id) => setF((x) => ({ ...x, neighbourhood_id: String(id) }))} />}
             <section className="tiles" aria-label="Totals">
               {([[ClipboardList, 'Requests', number(d.requests)], [HandCoins, 'Requested', money(d.requested_sen)], [CircleCheck, 'Funded', number(d.funded)], [Banknote, 'Approved funding', money(d.approved_sen)]] as const).map(([Icon, name, value]) =>
                 <div className="panel" key={name}><p className="caption"><Icon size={18} aria-hidden />{name}</p><p className="figure">{value}</p></div>)}
@@ -70,6 +72,46 @@ export default function Dashboard() {
 }
 
 const Money = ({ line }: { line: Line }) => <span className="cell-line caption num"><span>Requested {money(line.requested_sen)}</span><span>Approved {money(line.approved_sen)}</span></span>
+
+const short = (sen: number) => { const rm = sen / 100; return rm >= 1e6 ? `${(rm / 1e6).toFixed(1)}m` : rm >= 1000 ? `${Math.round(rm / 1000)}k` : String(Math.round(rm)) }
+const METRICS = {
+  requested: ['Money requested', (a: Area) => a.requested_sen, (a: Area) => short(a.requested_sen), (a: Area) => `${money(a.requested_sen)} requested`],
+  approved: ['Money approved', (a: Area) => a.approved_sen, (a: Area) => short(a.approved_sen), (a: Area) => `${money(a.approved_sen)} approved`],
+  need: ['Need', (a: Area) => a.need_index, (a: Area) => String(a.need_index), (a: Area) => `need index ${a.need_index}`],
+  requests: ['Requests', (a: Area) => a.requests, (a: Area) => number(a.requests), (a: Area) => plural(a.requests, 'request')],
+} as const
+type Metric = keyof typeof METRICS
+
+/** The town: a block for each neighbourhood, as tall as the chosen figure. The tables below hold the same figures. */
+function Town({ areas, onOnly }: { areas: Area[]; onOnly: (id: number) => void }) {
+  const [metric, setMetric] = useState<Metric>('requested')
+  const [chosen, setChosen] = useState<number | null>(null)
+  const [, value, label, about] = METRICS[metric]
+  const at = Math.max(0, areas.findIndex((a) => a.id === chosen))
+  const a = areas[at]
+  const step = (by: number) => setChosen(areas[(at + by + areas.length) % areas.length].id)
+  return (
+    <section className="town" aria-labelledby="town">
+      <div className="stack stack-2 town-head">
+        <h2 id="town">Tap a neighbourhood</h2>
+        <Chips label="Height shows" value={metric} onChange={(v) => setMetric(v as Metric)} options={Object.entries(METRICS).map(([k, [text]]) => ({ value: k, text }))} />
+      </div>
+      <City label="Town" selected={a.id} onSelect={setChosen} blocks={areas.map((x) => ({ id: x.id, name: x.name, value: value(x), label: label(x), about: about(x), flag: x.funded > 0 }))} />
+      <div className="panel town-side">
+        <div className="row between" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+          <div className="stack stack-2" aria-live="polite"><h3>{a.name}</h3>{a.need_gap ? <span><span className="tag gap"><Flag size={14} aria-hidden />Need gap</span></span> : <p className="caption">Need index {a.need_index}</p>}</div>
+          <div className="row" style={{ gap: 0, flexWrap: 'nowrap' }}><button type="button" className="icon-btn" onClick={() => step(-1)} aria-label="Previous neighbourhood"><ChevronLeft size={24} aria-hidden /></button><button type="button" className="icon-btn" onClick={() => step(1)} aria-label="Next neighbourhood"><ChevronRight size={24} aria-hidden /></button></div>
+        </div>
+        <dl className="facts two">
+          <div><dt>Requested</dt><dd>{money(a.requested_sen)}</dd></div><div><dt>Approved</dt><dd>{money(a.approved_sen)}</dd></div>
+          <div><dt>Requests</dt><dd>{number(a.requests)}</dd></div><div><dt>Funded</dt><dd>{number(a.funded)}</dd></div>
+        </dl>
+        <div className="row"><Link className="btn" to={`/queue?neighbourhood_id=${a.id}`}>See its requests</Link><Button kind="quiet" onClick={() => onOnly(a.id)}>Show only this area</Button></div>
+        <p className="caption">Taller blocks have more. A flag marks an area with approved funding. This is a picture of the figures, not the real map.</p>
+      </div>
+    </section>
+  )
+}
 
 const ORDERS = {
   need: ['Highest need', (a: Area, b: Area) => b.need_index - a.need_index], gap: ['Largest shortfall', (a: Area, b: Area) => (b.requested_pct - b.approved_pct) - (a.requested_pct - a.approved_pct)],

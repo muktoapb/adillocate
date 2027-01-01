@@ -31,20 +31,25 @@ export function Chips({ label, value, onChange, options }: { label: string; valu
   )
 }
 
-export function ListBar({ search, filters = [], onClear, sort, chips }: {
-  search: { label: string; value: string; onChange: (v: string) => void }
+export function ListBar({ lead, search, filters = [], onClear, sort, chips }: {
+  lead?: ReactNode
+  search?: { label: string; value: string; onChange: (v: string) => void }
   filters?: Filter[]; onClear?: () => void; sort?: { value: string; onChange: (v: string) => void; options: Options }; chips?: ReactNode
 }) {
   const wide = useWide()
   const [open, setOpen] = useState(false)
   const active = filters.filter((f) => f.value).length
-  return (
-    <div className="listbar">
-      <div className="listbar-row">
-        <span className="search"><Search size={18} aria-hidden />
+  // With something in front of it, the row is too short for a search box on a phone. The box then gets its own row.
+  const stacked = Boolean(lead) && !wide
+  const searchBox = search && <span className="search"><Search size={18} aria-hidden />
           <input type="search" enterKeyHint="search" autoComplete="off" aria-label={search.label} placeholder={search.label} value={search.value} onChange={(e) => search.onChange(e.target.value)} />
           {search.value && <button type="button" onClick={() => search.onChange('')} aria-label="Clear the search text"><X size={16} aria-hidden /></button>}
         </span>
+  return (
+    <div className="listbar">
+      <div className="listbar-row">
+        {lead}
+        {stacked ? sort && <SortSelect {...sort} /> : searchBox}
         {wide ? filters.map((f) => (
           <span className={`pick ${f.value ? 'on' : ''}`} key={f.label}><select aria-label={f.label} value={f.value} onChange={(e) => f.onChange(e.target.value)}>
             <option value="">{f.all}</option>{f.options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></span>
@@ -54,8 +59,9 @@ export function ListBar({ search, filters = [], onClear, sort, chips }: {
           </button>)}
         {sort && wide && <SortSelect {...sort} />}
       </div>
+      {stacked && searchBox}
       {chips}
-      {sort && !wide && <div className="list-sort"><SortSelect {...sort} /></div>}
+      {!lead && sort && !wide && <div className="list-sort"><SortSelect {...sort} /></div>}
       <Dialog open={open && !wide} title="Filters" onClose={() => setOpen(false)} closable>
         {filters.map((f) => <Select key={f.label} label={f.label} value={f.value} onChange={(e) => f.onChange(e.target.value)}><option value="">{f.all}</option>{f.options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</Select>)}
         <div className="row phone-full"><Button onClick={() => setOpen(false)}>Show results</Button>{active > 0 && onClear && <Button kind="quiet" onClick={onClear}>Clear filters</Button>}</div>

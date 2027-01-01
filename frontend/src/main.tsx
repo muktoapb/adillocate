@@ -1,5 +1,4 @@
-import '@fontsource-variable/montserrat'
-import '@fontsource-variable/source-sans-3'
+import '@fontsource-variable/archivo/wdth.css'
 import './styles/tokens.css'
 import './styles/app.css'
 import { StrictMode } from 'react'

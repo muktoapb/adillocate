@@ -4,7 +4,7 @@ As of 1 January 2027.
 
 ## Finished
 
-FR-1 to FR-14, all 12 screens, demo data, containers, backups, the machine-learning experiment, priority scores from an OpenRouter model with the formula as a fallback, the installable phone and desktop design, sorting on the lists, tests and these documents.
+FR-1 to FR-14, all 12 screens, demo data, containers, backups, the machine-learning experiment, priority scores from an OpenRouter model with the formula as a fallback, the installable phone and desktop design in the Cards look, sorting on the lists, tests and these documents.
 
 ## Left to do, and who can do it
 

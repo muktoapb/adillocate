@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { api } from '../api/client'
 import { useAction, useLoad } from '../api/hooks'
 import type { Policy, Run } from '../api/types'
 import { DataTable } from '../components/DataTable'
 import { Page } from '../components/Page'
-import { Button, Empty, ErrorNotice, FieldError, Load, MoneyField, Pager, Score, TextField } from '../components/ui'
+import { Button, Empty, ErrorNotice, FieldError, Load, MoneyField, Notice, Pager, Score, TextField } from '../components/ui'
 import { amount, dateTime, money, number, parseMoney, plural, POLICY } from '../format'
 
 interface Eligible { total: number; items: { id: number; reference: string; title: string; neighbourhood: string; cost_sen: number; priority: number }[] }
@@ -22,11 +22,16 @@ export default function NewScenario() {
   const [budget, setBudget] = useState('')
   const [policies, setPolicies] = useState<Policy[]>(['urgent_first', 'balanced'])
   const [limit, setLimit] = useState('40')
-  const [left, setLeft] = useState<number[]>([])
+  // The cards on Priorities can send the requests an officer picked there.
+  const only = (useLocation().state as { only?: number[] } | null)?.only
+  const [changed, setLeft] = useState<number[] | null>(null)
+  const ready = eligible.data?.items ?? []
+  const planned = only && ready.some((i) => only.includes(i.id)) ? ready.filter((i) => !only.includes(i.id)).map((i) => i.id) : null
+  const left = changed ?? planned ?? []
   const [choosing, setChoosing] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const { busy, error, run } = useAction()
-  const box = (i: { id: number; reference: string }) => <label className="check-target"><input type="checkbox" checked={!left.includes(i.id)} onChange={() => setLeft((x) => (x.includes(i.id) ? x.filter((y) => y !== i.id) : [...x, i.id]))} /><span className="sr">Include {i.reference}</span></label>
+  const box = (i: { id: number; reference: string }) => <label className="check-target"><input type="checkbox" checked={!left.includes(i.id)} onChange={() => setLeft(left.includes(i.id) ? left.filter((y) => y !== i.id) : [...left, i.id])} /><span className="sr">Include {i.reference}</span></label>
   const start = (items: Eligible['items']) => {
     const sen = parseMoney(budget), pct = Number(limit)
     const bad: Record<string, string> = {}
@@ -49,6 +54,7 @@ export default function NewScenario() {
         ) : (
           <form className="panel stack stack-6" noValidate onSubmit={(e) => { e.preventDefault(); start(d.items) }}>
             <div className="row between"><h2>New scenario</h2><p><span className="strong num">{number(d.total - left.length)}</span> of {plural(d.total, 'eligible request')} included, worth <span className="num strong">{money(d.items.filter((i) => !left.includes(i.id)).reduce((s, i) => s + i.cost_sen, 0))}</span></p></div>
+            {planned && !changed && <Notice title="Your plan from Priorities" action={<div><Button kind="secondary" onClick={() => setLeft([])}>Include every request</Button></div>}>Only the {plural(d.total - left.length, 'request')} you picked will be compared.</Notice>}
             <div className="cols narrow-form">
               <MoneyField label="Budget" hint="The most that can be spent in this round" value={budget} onChange={(e) => { setBudget(e.target.value); setErrors({}) }} error={errors.budget ?? error?.fields.budget_sen} />
               {policies.includes('balanced') && <TextField label="Area limit (%)" hint="Most of the budget one area may receive" inputMode="numeric" value={limit} onChange={(e) => { setLimit(e.target.value); setErrors({}) }} error={errors.limit} />}

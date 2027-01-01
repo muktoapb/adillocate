@@ -1,7 +1,7 @@
 import { Fragment, lazy, type ReactNode, Suspense } from 'react'
 import { Navigate, Route, Routes, useParams } from 'react-router'
 import type { Role } from './api/types'
-import mark from './assets/logo/adillocate-mark-reversed.png'
+import mark from './assets/logo/adillocate-mark.png'
 import { useAuth } from './auth'
 import { Layout } from './components/Layout'
 import { Page } from './components/Page'

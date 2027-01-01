@@ -22,6 +22,7 @@ The nine changes in section 19 of `plan.md` stand, except that change 9 is updat
 | DeepSeek V4.1 Flash sets the priority scores instead of the formula (31 December 2026), **although it did not pass the decision rule in section 8** | Mukto's decision: there is not enough data. The formula is one choice away in Settings and steps in when the model cannot answer |
 | The same inputs no longer always give the same score (TC-06 holds for the formula only) | A language model can answer differently each time, so each answer is saved once and kept |
 | The team's own trained model cannot be used in the app | It missed its target |
-| `design.md` version 2 replaces the approved version 1 (1 January 2027) | Mukto asked for a design that works like an installed app |
+| `design.md` version 3 replaces the approved version 1 (1 January 2027) | Mukto asked for a design that works like an installed app, then chose the Cards look with a town on the dashboard |
+| Priorities opens as swipe cards that build a plan; approval still goes through scenarios | The swipe is quick, and the plan's rules for approving stay as they were |
 | `GET /priorities` has search and sorting, and its rank counts every scored request | Sorting by cost must not change who is first |
 | Browser tests are in `frontend/e2e/` | They share the interface's installed packages |

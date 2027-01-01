@@ -28,7 +28,7 @@ test('column headings sort, and Back returns to the same filtered list', async (
 
 test('a priority keeps its rank when the list is sorted another way', async ({ browser }) => {
   const page = await signIn(browser, 'officer', { viewport: { width: 1360, height: 850 } })
-  await page.goto('/priorities')
+  await page.goto('/priorities?view=list')
   const first = page.locator('tbody tr').first()
   await expect(first.locator('.rank')).toHaveText('1')
   const title = await first.getByRole('button').innerText()
@@ -39,6 +39,54 @@ test('a priority keeps its rank when the list is sorted another way', async ({ b
   await expect(first.locator('.rank')).not.toHaveText('1')
   await page.getByLabel('Search title or reference').fill(title)
   await expect(page.locator('tbody tr', { hasText: title }).locator('.rank', { hasText: /^1$/ })).toHaveCount(1)
+})
+
+test('cards are swiped into a plan, undone, and carried to the budget', async ({ browser }) => {
+  for (const look of [PHONE, { viewport: { width: 1360, height: 850 } }]) {
+    const page = await signIn(browser, 'officer', look)
+    const sent: string[] = []
+    await page.goto('/priorities')
+    page.on('request', (r) => { if (r.method() !== 'GET') sent.push(r.url()) })
+    const card = page.locator('article.card'), title = card.getByRole('heading')
+    const drag = async (x: number) => {
+      const before = await title.innerText(), box = (await card.boundingBox())!
+      await page.mouse.move(box.x + 180, box.y + 110)
+      await page.mouse.down()
+      await page.mouse.move(box.x + 180 + x, box.y + 112, { steps: 6 })
+      await page.mouse.up()
+      return before
+    }
+    const first = await drag(40)
+    await page.waitForTimeout(400)
+    await expect(title).toHaveText(first)
+    await drag(170)
+    await expect(title).not.toHaveText(first)
+    const second = await drag(-170)
+    await expect(title).not.toHaveText(second)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(title).toHaveText(second)
+    await page.getByRole('button', { name: 'Add to plan' }).click()
+    await expect(title).not.toHaveText(second)
+    // Picking cards only makes a list on this device. It sends nothing and approves nothing.
+    expect(sent).toEqual([])
+    await page.getByRole('link', { name: /Plan a budget/ }).click()
+    await expect(page.getByText('Only the 2 requests you picked will be compared.')).toBeVisible()
+    expect(page.problems).toEqual([])
+  }
+})
+
+test('the town shows the same figures as the table', async ({ browser }) => {
+  const page = await signIn(browser, 'officer', { viewport: { width: 1360, height: 850 } })
+  await page.goto('/dashboard')
+  await page.getByRole('group', { name: 'Height shows' }).getByRole('button', { name: 'Requests' }).click()
+  const row = page.getByRole('table', { name: 'Neighbourhoods' }).locator('tbody tr').nth(4)
+  const name = await row.locator('td').first().innerText(), requests = await row.locator('td').nth(2).innerText()
+  await page.getByRole('button', { name: `${name}, ${requests} request` }).click()
+  await expect(page.locator('.town-side').getByRole('heading', { name })).toBeVisible()
+  await page.getByRole('link', { name: 'See its requests' }).click()
+  await expect(page.getByLabel('Neighbourhood', { exact: true }).locator('option:checked')).toHaveText(name)
+  await expect(page.getByText(`${requests} requests`)).toBeVisible()
+  expect(page.problems).toEqual([])
 })
 
 test('the search box finds a request and opens it by keyboard', async ({ browser }) => {
@@ -56,6 +104,7 @@ test('a phone has tabs, sheets and a full-screen form', async ({ browser }) => {
   const page = await signIn(browser, 'officer', PHONE)
   const tabs = page.getByRole('navigation', { name: 'Main' })
   await tabs.getByRole('link', { name: 'Priorities' }).click()
+  await page.getByRole('button', { name: 'List', exact: true }).click()
   await page.getByRole('list', { name: 'Ranked requests' }).getByRole('button').first().click()
   const sheet = page.getByRole('dialog')
   await expect(sheet.getByText('The system recommends')).toBeVisible()

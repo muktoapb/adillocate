@@ -1,13 +1,18 @@
 import { type FormEvent, useEffect, useState } from 'react'
-import logo from '../assets/logo/adillocate-logo-reversed.png'
+import logo from '../assets/logo/adillocate-wordmark.png'
 import { api } from '../api/client'
 import { useAction } from '../api/hooks'
 import type { User } from '../api/types'
 import { useAuth } from '../auth'
+import { type Block, City } from '../components/City'
 import { SyntheticNote } from '../components/Layout'
+import { TONES, useTone } from '../tone'
 import { Button, ErrorNotice, Notice, TextField } from '../components/ui'
 
+const TOWN: Block[] = [34, 62, 45, 80, 52, 95, 38, 70, 28, 58, 44, 88].map((value, id) => ({ id, name: '', value, label: '', about: '', flag: id === 3 || id === 7 }))
+
 export function SignIn() {
+  useTone(TONES.sky)
   const { expired, setUser } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -23,7 +28,7 @@ export function SignIn() {
   }
   return (
     <main className="signin">
-      <div className="signin-brand"><img src={logo} alt="Adillocate" width={380} height={258} /><p>Every need, considered. Every decision, explained.</p></div>
+      <div className="signin-brand"><img src={logo} alt="Adillocate" width={170} height={26} /><City blocks={TOWN} /><p>Every need, considered. Every decision, explained.</p></div>
       <div className="signin-form"><div>
         <h1>Sign in</h1>
         {expired && !error && <Notice>Your session has ended. Sign in to return to the same page. Unsaved changes to a request are kept on this device.</Notice>}

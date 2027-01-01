@@ -254,7 +254,7 @@ def ranked(
         a = assessments[r.current_assessment_id]
         o = latest.get(a.id)
         items.append(summary(r) | {
-            "rank": rank, "priority": r.priority, "assessment": assessment_json(a),
+            "description": r.description, "rank": rank, "priority": r.priority, "assessment": assessment_json(a),
             "override": o and override_json(o),
             "ai_opinion": opinion_json(opinions[a.id]) if a.id in opinions else None,
             "out_of_date": r.id in outdated_ids,

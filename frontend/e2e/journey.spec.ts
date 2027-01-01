@@ -57,6 +57,7 @@ test('a request goes from draft to an approved scenario', async ({ browser }) =>
   await officer.getByLabel(`Select ${reference}`).check()
   await officer.getByRole('button', { name: 'Score 1 request' }).click()
   await officer.getByRole('link', { name: 'See the priorities' }).click()
+  await officer.getByRole('button', { name: 'List', exact: true }).click()
 
   // 30 + 20 + 15.5 + 15, as in the worked example (need index 62).
   await officer.getByRole('button', { name: title }).click()

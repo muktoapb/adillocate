@@ -8,11 +8,11 @@
   "scope": "/",
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone"],
-  "background_color": "#1c2c4d",
-  "theme_color": "#1c2c4d",
+  "background_color": "#8fd0f5",
+  "theme_color": "#8fd0f5",
   "categories": ["government", "productivity"],
   "screenshots": [
-    { "src": "/screens/phone.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Request queue" },
+    { "src": "/screens/phone.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Priorities as swipe cards" },
     { "src": "/screens/desktop.png", "sizes": "1440x900", "type": "image/png", "form_factor": "wide", "label": "Priorities" }
   ],
   "icons": [

@@ -1,8 +1,7 @@
-import { ArrowDown, Keyboard, KeyRound, LogOut, PanelLeft, RefreshCw, Search, WifiOff } from 'lucide-react'
+import { ArrowDown, Keyboard, KeyRound, LogOut, RefreshCw, Search, WifiOff } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useNavigationType } from 'react-router'
-import markReversed from '../assets/logo/adillocate-mark-reversed.png'
-import wordmark from '../assets/logo/adillocate-wordmark-reversed.png'
+import wordmark from '../assets/logo/adillocate-wordmark.png'
 import { api } from '../api/client'
 import { refreshLists, useLoad } from '../api/hooks'
 import type { RequestList, Role } from '../api/types'
@@ -22,9 +21,6 @@ export function SyntheticNote() {
 const WAITING: Record<Role, string | null> = { officer: '/requests?status=submitted&size=1', representative: '/requests?status=clarification&size=1', administrator: null }
 const WAITING_TEXT: Record<Role, string> = { officer: 'new', representative: 'waiting for your reply', administrator: '' }
 
-const NARROW = 'adillocate.sidebar.narrow'
-const startsNarrow = () => { try { const v = localStorage.getItem(NARROW); return v === null ? window.innerWidth < 1100 : v === '1' } catch { return false } }
-
 export function useSignOut() {
   const { setUser } = useAuth()
   return async () => {
@@ -40,7 +36,6 @@ export function Layout({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const place = useLocation(), type = useNavigationType()
   const { pathname } = place
-  const [narrow, setNarrow] = useState(startsNarrow)
   const [searching, setSearching] = useState(false)
   const [helping, setHelping] = useState(false)
   const [installing, setInstalling] = useState(false)
@@ -54,7 +49,6 @@ export function Layout({ children }: { children: ReactNode }) {
   const reload = waiting.reload
   const opened = useRef(pathname)
   useEffect(() => { if (opened.current !== pathname) { opened.current = pathname; reload() } }, [pathname, reload])
-  const resize = () => setNarrow((n) => { try { localStorage.setItem(NARROW, n ? '0' : '1') } catch { /* Only remembered for this visit. */ } return !n })
 
   useEffect(() => {
     if (!wide) return
@@ -62,7 +56,6 @@ export function Layout({ children }: { children: ReactNode }) {
       const command = isMac ? e.metaKey : e.ctrlKey
       if (document.querySelector('dialog[open]')) return
       if (command && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') setSearching(true)
-      else if (command && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') resize()
       else if (command && e.key === '/') setHelping(true)
       else return
       e.preventDefault()
@@ -85,28 +78,25 @@ export function Layout({ children }: { children: ReactNode }) {
   const top = pathname === '/more' || links.some((l) => l.to === pathname)
   const underMore = links.some((l) => l.more && l.to === pathname)
   return (
-    <div className={`shell ${narrow ? 'narrow' : ''} ${top ? '' : 'deep'}`}>
+    <div className={`shell ${top ? '' : 'deep'}`}>
       <a className="skip" href="#main">Skip to content</a>
       {wide && (
-        <header className="side on-navy">
-          <div className="side-top">
-            <Link to="/" className="brand"><img className="brand-wide" src={wordmark} alt="Adillocate home" width={140} height={21} /><img className="brand-narrow" src={markReversed} alt="Adillocate home" width={40} height={24} /></Link>
-            <button type="button" className="icon-btn" onClick={resize} aria-label={narrow ? 'Widen the sidebar' : 'Narrow the sidebar'} aria-expanded={!narrow} title={`${narrow ? 'Widen' : 'Narrow'} the sidebar (${COMMAND}B)`}><PanelLeft size={18} aria-hidden /></button>
-          </div>
-          <button type="button" className="side-search" onClick={() => setSearching(true)} title={narrow ? `Search (${COMMAND}K)` : undefined}><Search size={18} aria-hidden /><span>Search</span><kbd>{COMMAND}K</kbd></button>
+        <header className="top">
+          <Link to="/" className="brand"><img src={wordmark} alt="Adillocate home" width={140} height={21} /></Link>
           <nav aria-label="Main">
             {links.map(({ to, text, icon: Icon }, i) => (
-              <Link key={to} to={to} aria-current={pathname.startsWith(to) || (to === '/queue' && pathname.startsWith('/requests')) ? 'page' : undefined} className="nav-link" title={narrow ? text : undefined}><Icon size={18} aria-hidden /><span>{text}</span>{badge(i)}</Link>
+              <Link key={to} to={to} aria-current={pathname.startsWith(to) || (to === '/queue' && pathname.startsWith('/requests')) ? 'page' : undefined} className="nav-link"><Icon size={18} aria-hidden /><span>{text}</span>{badge(i)}</Link>
             ))}
           </nav>
-          <div className="side-foot">
-            <button type="button" className="who" popoverTarget="account" title={narrow ? user.name : undefined}>
-              <span className="avatar" aria-hidden>{initials(user.name)}</span><span className="who-text"><strong>{user.name}</strong><span className="caption">{ROLE[user.role]}</span></span></button>
+          <div className="top-end">
+            <button type="button" className="top-search" onClick={() => setSearching(true)} title={`Search (${COMMAND}K)`}><Search size={18} aria-hidden /><span>Search</span><kbd>{COMMAND}K</kbd></button>
+            <button type="button" className="who" popoverTarget="account" title={user.name}><span className="avatar" aria-hidden>{initials(user.name)}</span><span className="sr">Account, {user.name}</span></button>
           </div>
         </header>
       )}
       {wide && (
         <div className="menu" id="account" popover="auto" ref={menu} onClick={(e) => { if ((e.target as Element).closest('.menu-item')) menu.current?.hidePopover() }}>
+          <p className="who-text"><strong>{user.name}</strong><span className="caption">{ROLE[user.role]}</span></p>
           <button type="button" className="menu-item" onClick={() => navigate('/password')}><KeyRound size={18} aria-hidden /><span>Change password</span></button>
           <button type="button" className="menu-item" onClick={() => setHelping(true)}><Keyboard size={18} aria-hidden /><span>Keyboard shortcuts</span></button>
           <InstallItem onSteps={() => setInstalling(true)} />
@@ -130,7 +120,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <InstallSteps open={installing} onClose={() => setInstalling(false)} />
       <Dialog open={helping} title="Keyboard shortcuts" onClose={() => setHelping(false)} closable>
         <dl className="shortcuts">
-          {[['Search requests, pages and actions', `${COMMAND}K`], ['Narrow or widen the sidebar', `${COMMAND}B`], ['Show this list', `${COMMAND}/`], ['Move through a list', '↑ ↓'], ['Open the selected row', 'Enter'], ['Close a dialog', 'Esc']].map(([what, key]) => <div key={what}><dt>{what}</dt><dd><kbd>{key}</kbd></dd></div>)}
+          {[['Search requests, pages and actions', `${COMMAND}K`], ['Show this list', `${COMMAND}/`], ['Move through a list', '↑ ↓'], ['Open the selected row', 'Enter'], ['Cards: leave for later, add to plan', '← →'], ['Close a dialog', 'Esc']].map(([what, key]) => <div key={what}><dt>{what}</dt><dd><kbd>{key}</kbd></dd></div>)}
         </dl>
       </Dialog>
     </div>

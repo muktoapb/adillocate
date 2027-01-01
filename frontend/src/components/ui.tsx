@@ -212,7 +212,7 @@ export function Spark({ size = 18 }: { size?: number }) {
 }
 
 const FACTOR_COLOUR: Record<string, string> = { urgency: 'chart-1', impact: 'chart-2', need: 'chart-3', feasibility: 'chart-4' }
-const factorInput = (f: Factor) =>
+export const factorInput = (f: Factor) =>
   ({ urgency: `level ${f.input} of 5`, impact: plural(f.input, 'person', 'people'), need: `index ${f.input}`, feasibility: `rated ${f.input} of 5` })[f.key]
 
 export function ScoreBar({ factors }: { factors: Factor[] }) {

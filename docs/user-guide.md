@@ -26,14 +26,14 @@ Phones install it only from an address with HTTPS. On the computer that runs it,
 
 1. **Request queue:** open a submitted request and choose **Start review**.
 2. **Review:** confirm or correct the urgency, people and cost, and rate the feasibility. You can also ask a question or reject the request with a reason. The original values are kept.
-3. **Priorities:** choose **Score validated requests**. Select a row to see what set its score, the reason, and the formula's points. You can keep, adjust or reject the recommendation, always with a reason.
+3. **Priorities:** choose **Score validated requests**. Go through the cards: swipe right or press **Add to plan**, swipe left or press **Later**. This approves nothing; **Plan a budget** compares only the requests you picked. Choose **Check the score or change it** on a card, or a row in the **List** view, to see what set its score, the reason, and the formula's points. You can keep, adjust or reject the recommendation, always with a reason.
    The AI model or the formula sets the score, as chosen in Settings. If the AI model cannot answer, the formula is used and labelled. Scores marked out of date can be scored again with one button, which shows how many requests it covers.
    When the formula is chosen, **Ask the AI model** adds a second opinion that changes nothing.
 4. **Scenarios:** enter a budget and compare options.
    - *Urgent-first* goes down the list by urgency and skips what no longer fits.
    - *Balanced* finds the highest total priority without giving one area more than its limit.
 5. **Review for approval** lists what will be approved and deferred. You can reject an unselected request here. Enter a reason and choose **Approve scenario**. This cannot be undone.
-6. **Dashboard** and **Report** show totals. The report downloads as CSV or prints to PDF.
+6. **Dashboard** and **Report** show totals. Tap a block of the town to see that neighbourhood, and choose what its height shows. The report downloads as CSV or prints to PDF.
 
 If something changed after you ran a scenario, approval stops and nothing is saved. Run it again.
 

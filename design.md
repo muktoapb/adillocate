@@ -1,19 +1,19 @@
 # Adillocate: design guidelines
 
 **Product:** AI Community Resource Allocation System
-**Version:** 2, 1 January 2027. Version 1 was approved on 23 December 2026. Version 2 makes the app look and work like an installed app on phones and computers; the logo, colour roles and fonts are unchanged.
+**Version:** 3, 1 January 2027, the Cards look with the town on the dashboard, chosen by Mukto from three directions. Version 1 was approved on 23 December 2026. Version 2 made the app work like an installed app; version 3 keeps that and changes the colours, type and shapes, and the way officers go through scored requests.
 **Used with:** `plan.md`, which covers features, data, security and build phases
 
-Adillocate helps a municipality decide which community requests to fund. The interface should feel **clear, calm and answerable**: people can see what was recommended, what was decided and why.
+Adillocate helps a municipality decide which community requests to fund. The interface should feel **bold, playful and answerable**: people can see what was recommended, what was decided and why.
 
 
-The live design system still shows version 1: https://claude.ai/artifact/TR2ACZiF7K2TLzhESU1Ao2 (private until its owner shares it). Where the two differ, this file and `tokens.css` are right. Pictures of version 2 are in `docs/screens/`.
+The live design system still shows version 1: https://claude.ai/artifact/TR2ACZiF7K2TLzhESU1Ao2 (private until its owner shares it). Where the two differ, this file and `tokens.css` are right. Pictures of version 3 are in `docs/screens/`.
 
 Words in `code style`, such as `navy`, are the names of values listed in this file.
 
 ## Contents
 
-1. [The main idea: amber suggests, navy decides](#1-the-main-idea-amber-suggests-navy-decides)
+1. [The main idea: amber suggests, ink decides](#1-the-main-idea-amber-suggests-ink-decides)
 2. [Name](#2-name)
 3. [Logo](#3-logo)
 4. [Colour](#4-colour)
@@ -32,13 +32,13 @@ Words in `code style`, such as `navy`, are the names of values listed in this fi
 
 ---
 
-## 1. The main idea: amber suggests, navy decides
+## 1. The main idea: amber suggests, ink decides
 
 The logo already explains the product. The A shelters people, the orbit connects them, and the star is the system's intelligence.
 
 - **Amber** (`amber`, `amber-tint`, `amber-ink`) marks what the system recommends, with the spark icon.
-- **Navy** (`navy`) marks what a person does or has decided: main buttons and recorded decisions.
-- **Blue** (`blue-action`, `blue-tint`) is for finding your way: links, selection and focus.
+- **Ink** (`navy`, a near-black blue) marks what a person does or has decided: main buttons, the current page, the chosen option and recorded decisions.
+- **The page colour** (`page`) says where you are or what kind of request you are looking at. It fills the whole window behind white cards.
 
 Never swap these roles. An amber approval button would suggest that the system makes the decision.
 
@@ -55,8 +55,8 @@ Never swap these roles. An amber approval button would suggest that the system m
 
 ## 3. Logo
 
-- Use the full logo for sign-in, reports and slides, the wordmark in the sidebar and at the top of phone tabs, the symbol in the narrow sidebar, and the app icon for browser tabs, home screens and the Dock.
-- Use the normal version on `surface` or `ground` and the reversed version on `navy`.
+- Use the full logo for reports and slides, the wordmark at the top of every page and on sign-in, and the app icon for browser tabs, home screens and the Dock.
+- Use the normal version on `surface` and on every page colour, and the reversed version on `navy`.
 - Keep clear space equal to the height of the star.
 - Minimum widths: full logo 140px, wordmark 96px, symbol 40px.
 - Do not recolour, stretch, tilt, outline or add effects.
@@ -77,34 +77,49 @@ These are pixel images. For large printing, use a vector (SVG or PDF) version fr
 
 ## 4. Colour
 
-- Most of every page is `surface` and `ground` with `ink` text. Navy frames it. Amber is rare.
-- Never put `amber` or `blue` text on white: they are too pale to read. Use `amber-ink` on `amber-tint`, and `blue-action` on `surface`.
+- One bold colour fills the page behind white cards. Text straight on the colour is always `ink`, never grey: `ink` passes 4.5:1 on all six.
+- Each section has its own colour, and pages about one request take the colour of its category. The colours are in `frontend/src/tone.ts`.
+- Colour never carries the meaning alone: the category is always written too.
+- Never put `amber` text on white. Use `amber-ink` on `amber-tint`.
 - Status colours belong to statuses. Always pair them with an icon and words.
 - There is one light theme. A dark theme is not part of this release.
+
+### Page colours
+
+| Name | Value | Category | Sections |
+|---|---|---|---|
+| coral | `#FF8A5C` | Roads | My requests, Priorities, Settings |
+| blue | `#6DB0FF` | Drainage | Request queue, Scoring |
+| pink | `#FF9BC6` | Public facilities | Categories, account pages |
+| violet | `#B9A3FF` | Accessibility | Scenarios, Users |
+| green | `#55D6A0` | Community programmes | Report, Neighbourhoods |
+| sky | `#8FD0F5` | Any category added later | Dashboard, History, sign-in |
+
+`page-tint` is the page colour mixed into white (28%). It marks the selected row or option, together with a tick, a ring or `aria-selected`.
 
 ### Colour list
 
 | Token | Value | Use |
 |---|---|---|
-| `ground` | `#F3F5F9` | Page background behind panels. |
+| `ground` | `#F4F5F8` | Quiet blocks inside white panels. |
 | `surface` | `#FFFFFF` | Panels, tables, form fields and dialogs. |
-| `navy` | `#1C2C4D` | The logo navy. Primary buttons, the sidebar and anything a person has decided. White or amber on top. |
-| `navy-deep` | `#131F38` | Hover and pressed state of navy. White on top. |
-| `navy-soft` | `#2C3E64` | Selected item in the navy sidebar; dividers on navy. White on top. |
+| `navy` | `#111A30` | Ink. Main buttons, the current page, selected controls and anything a person has decided. White on top. |
+| `navy-deep` | `#000000` | Hover state of ink. |
+| `navy-soft` | `#2B3554` | Dividers on ink. |
 | `on-navy` | `#FFFFFF` | Main text and icons on navy, navy-deep and navy-soft. |
-| `on-navy-muted` | `#C9D5E8` | Quieter text on navy. |
+| `on-navy-muted` | `#C9D2E6` | Quieter text on navy. |
 | `amber` | `#FBB141` | The logo amber. The spark icon and small marks for anything the system recommends. Never text on white (1.8:1) and never a button. |
 | `amber-tint` | `#FEF0D6` | Background of recommendations and of the Decision pending status. |
 | `amber-ink` | `#734700` | Text and icons on amber-tint. |
 | `blue` | `#6594CD` | The logo blue. People and community illustration, decorative shapes. Not for text (3.2:1 on surface). |
-| `blue-action` | `#2F619F` | Links, focus rings, selected controls and single-series charts. Text on surface, ground and blue-tint. |
-| `blue-tint` | `#E3ECF7` | Selected rows, Submitted and In review statuses. |
-| `ink` | `#1C2C4D` | Headings and body text on surface and ground. |
-| `ink-muted` | `#53617A` | Secondary text on surface, ground and neutral-tint. |
-| `line` | `#D5DCE6` | Decorative dividers and panel borders. |
-| `line-strong` | `#76839A` | Borders of form fields and secondary buttons; holds 3:1 on surface and ground. |
-| `hover` | `#F7F9FC` | A table row or list item under the pointer. |
-| `neutral-tint` | `#E9EDF3` | Draft and Deferred statuses, disabled fields, chart tracks. |
+| `blue-action` | `#2457A6` | Submitted and In review, and single-series charts. Not for links. |
+| `blue-tint` | `#DFECFF` | Notices, Submitted and In review statuses. |
+| `ink` | `#111A30` | All headings and body text, also on the page colours. |
+| `ink-muted` | `#525C70` | Secondary text on white. On a page colour it becomes `ink`. |
+| `line` | `#DFE3EA` | Dividers inside panels. |
+| `line-strong` | `#737D91` | Borders of form fields; holds 3:1 on white. |
+| `hover` | `#F6F7FA` | A table row or list item under the pointer. |
+| `neutral-tint` | `#ECEEF3` | Draft and Deferred statuses, disabled fields, chart tracks. |
 | `success` | `#17694D` | Approved. Text on success-tint and surface. |
 | `success-tint` | `#DDF2E8` | Background for Approved. |
 | `teal` | `#146A6A` | Validated. Text on teal-tint. |
@@ -122,8 +137,7 @@ These are pixel images. For large printing, use a vector (SVG or PDF) version fr
 
 ## 5. Typography
 
-- **Montserrat** for headings and key figures. Its round, geometric letters sit well beside the wordmark.
-- **Source Sans 3** for everything people read or fill in.
+- **Archivo** for everything. It is one variable font with a width axis: headings and numbers are wide and very heavy, text is normal width.
 - Use `page-title` once per page, `section-title` for panels, `body` for text and `caption` for details.
 - Nothing is smaller than 14px, apart from the words under the phone tabs and the numbers in badges (12px, bold). Fields are never smaller than 16px, so phones do not zoom in.
 - Use sentence case everywhere, including buttons and table headings. No all-capitals labels.
@@ -132,27 +146,27 @@ These are pixel images. For large printing, use a vector (SVG or PDF) version fr
 
 ### Text styles
 
-| Style | Font | Size / line height | Weight | Letter spacing | Use |
-|---|---|---|---|---|---|
-| `display` | Montserrat | 40px / 48px | 700 | -0.02em | Sign-in page and presentation titles only. |
-| `page-title` | Montserrat | 30px / 36px on phones, 20px / 26px in the desktop toolbar | 700 | -0.02em, -0.01em | One per page. |
-| `section-title` | Montserrat | 18px / 24px | 700 | Normal | Panel and section headings. |
-| `figure` | Montserrat | 28px / 34px, 40px / 44px for a recommended score | 700 | -0.01em | One key number in a panel, such as a score or budget. |
-| `body-large` | Source Sans 3 | 18px / 28px | 400 | Normal | Introductions and the request form on phones. |
-| `body` | Source Sans 3 | 16px / 24px | 400 | Normal | Default text, fields and table cells. |
-| `body-strong` | Source Sans 3 | 16px / 24px | 600 | Normal | Buttons, row titles and totals. |
-| `label` | Source Sans 3 | 15px / 20px | 600 | Normal | Field labels and table headings. Sentence case. |
-| `caption` | Source Sans 3 | 14px / 20px | 400 | Normal | Help text, times and versions. The smallest size allowed. |
+| Style | Width and weight | Size / line height | Letter spacing | Use |
+|---|---|---|---|---|
+| `score` | 125%, 850 | 120px to 220px on desktop, 64px on a phone's card | -0.06em | The score of the card in front. |
+| `page-title` | 125%, 850 | 28px to 40px on phones, 36px to 52px on desktop; 34px for titles over 32 letters | -0.035em | One per page. |
+| `card-title` | 125%, 850 | 34px / 35px, 25px / 27px on phones | -0.035em | The request on a card. |
+| `section-title` | 118%, 800 | 21px / 26px | -0.025em | Panel and section headings. |
+| `figure` | 120%, 850 | 30px / 34px | -0.035em | One key number in a panel. |
+| `body` | 100%, 400 | 16px / 24px | Normal | Default text, fields and table cells. |
+| `body-strong` | 100%, 650 to 700 | 16px / 24px | Normal | Buttons, links, row titles and totals. |
+| `label` | 100%, 650 | 15px / 20px | Normal | Field labels. Sentence case. |
+| `caption` | 100%, 400 | 14px / 20px | Normal | Help text, times and versions. The smallest size allowed. |
 
 ---
 
 ## 6. Layout and spacing
 
 - All spacing uses 4px steps, from `space-1` to `space-16`.
-- **Desktop, from 900px:** the page fills the window and never scrolls as a whole. A 240px navy sidebar (68px when narrowed), a white toolbar with the title and main action, and areas below that scroll by themselves.
-- **Lists on desktop** fill the window from edge to edge: filters on top, headings that stay in place, and the page count at the bottom. Priorities adds the explanation as a third column.
+- **Desktop, from 900px:** the page fills the window and never scrolls as a whole. One row of pills along the top holds the pages, search and the account. The title and main action come next, and the area below scrolls by itself. Content is at most 1,400px wide.
+- **Lists on desktop** fill the window in one white card: filters above it, headings that stay in place, and the page count at the bottom. The list view of Priorities adds the explanation beside it.
 - **Phones, below 900px:** one column, a large title that shrinks into the top bar, and tabs at the bottom. Design from 375px wide, with 16px margins.
-- **Targets:** 44px on phones, and 48px for main actions. Desktop controls can be 38px, because a pointer is more exact.
+- **Targets:** 44px on phones, and 48px for main actions. Desktop controls are 44px, chips 38px, because a pointer is more exact.
 - Keep clear of notches and home bars with `env(safe-area-inset-*)`.
 - Align text left and numbers right. Centre only empty states and the sign-in page.
 - Give each page one main action.
@@ -172,19 +186,19 @@ These are pixel images. For large printing, use a vector (SVG or PDF) version fr
 
 ## 7. Shape and depth
 
-- Corners follow importance: `radius-sm` for controls, `radius-md` for panels, `radius-lg` for sheets and sign-in.
-- Panels use a `line` border and the faint `shadow-panel`. Only menus, sheets and dialogs float, with `shadow-overlay`.
-- The logo's arches and people may appear on sign-in, first-use empty states and covers. Keep them off working pages.
+- Everything is round: pills for controls, big corners for cards.
+- Panels are flat white on the page colour, without borders or shadows. Only menus, sheets and dialogs float, with `shadow-overlay`.
+- Each category has its own flat picture (`Scene.tsx`), used on cards and at the top of a request. Pictures decorate and are hidden from screen readers.
 - No gradients, glass effects or decorative stars.
 
 | Token | Value | Use |
 |---|---|---|
-| `radius-sm` | `10px` | Fields, buttons and small marks. |
-| `radius-md` | `16px` | Panels and tables. |
-| `radius-lg` | `24px` | Dialogs and the sign-in panel; echoes the rounded top of the logo A. |
-| `radius-full` | `999px` | Status labels and avatars only. |
-| `shadow-panel` | `0 1px 2px rgba(19,31,56,0.05)` | Panels, together with a line border. |
-| `shadow-overlay` | `0 16px 48px rgba(19,31,56,0.22)` | Menus, sheets and dialogs that float above the page. |
+| `radius-sm` | `16px` | Fields and small blocks. |
+| `radius-md` | `28px` | Panels and tables. |
+| `radius-lg` | `36px` | Dialogs and sheets. The swipe card is 40px, 34px on phones. |
+| `radius-full` | `999px` | Buttons, menus, filters, chips and status labels. |
+| `shadow-panel` | `none` | Panels have no shadow; the page colour sets them apart. |
+| `shadow-overlay` | `0 20px 60px rgba(17,26,48,0.28)` | Menus, sheets and dialogs that float above the page. |
 
 ---
 
@@ -192,7 +206,7 @@ These are pixel images. For large printing, use a vector (SVG or PDF) version fr
 
 - Use **Lucide** icons, 18px with text and 24px alone, with a 2px line.
 - The filled `sparkle` is reserved for system recommendations.
-- Each request category has its own icon in a 40px `blue-tint` square. A new category gets a general icon until one is chosen in `Category.tsx`.
+- Each request category has its own icon in a 46px rounded square in its category colour. A new category gets a general icon until one is chosen in `Category.tsx`.
 - Pair icons with words. An icon alone needs an accessible name and a tooltip.
 - No emoji.
 
@@ -212,6 +226,8 @@ These are pixel images. For large printing, use a vector (SVG or PDF) version fr
 - Use motion only to show a change: 150ms for hover and focus, 200ms for menus and dialogs, 280ms for sheets.
 - On phones, opening a page slides it in from the right by 32px and going back slides from the left (240ms). Changing tabs only fades. Desktop pages fade (140ms).
 - All movement uses `ease`, which starts fast and settles gently.
+- Cards and buttons use `spring`, which overshoots a little. A card follows the finger or pointer, tilts, and shows **Add** or **Later** before it is let go.
+- The page colour changes over 350ms, and the blocks of the town grow over 620ms, one shortly after the other.
 - Nothing moves by itself. Loading under one second needs no animation.
 - Turn movement off when the device asks for reduced motion.
 
@@ -238,7 +254,8 @@ These are pixel images. For large printing, use a vector (SVG or PDF) version fr
 ## 12. Accessibility
 
 - Aim for WCAG 2.2 AA. Text needs 4.5:1 contrast; large text, borders and icons that carry meaning need 3:1.
-- Every action works by keyboard, in reading order. Focus is a solid 3px `blue-action` ring, or `amber` on navy.
+- Every action works by keyboard, in reading order. Focus is a solid 3px `ink` ring.
+- Everything a swipe does also has a button and a key. The town's figures are in the tables below it.
 - Never use colour, hover or position as the only signal.
 - Announce results and errors to screen readers.
 - Pages work at 200% zoom without sideways scrolling, apart from wide tables.
@@ -257,8 +274,8 @@ A normal, loading, empty, error, no-permission and success state. After signing 
 
 A button starts one action and names it. The consumer provides the label, an optional Lucide icon and the action.
 
-- One navy button per view: the main thing a person decides here. On phones it sits in a bar at the bottom, within reach of the thumb.
-- Secondary buttons use a `line-strong` border. Danger is only for rejecting or deleting.
+- One ink button per view: the main thing a person decides here. On phones it sits in a bar at the bottom, within reach of the thumb.
+- Secondary buttons are white with an ink border. Danger is only for rejecting or deleting.
 - Start with a verb and name the object: "Approve scenario", not "Submit" or "OK".
 - Keep the button enabled when a form has errors, and explain the errors after it is pressed.
 - Never make a button amber. Amber means the system is suggesting something.
@@ -295,6 +312,23 @@ A status label shows where a request is in its lifecycle. The consumer provides 
 | Deferred | `ink-muted` | `neutral-tint` | `circle-pause` |
 | Rejected | `danger` | `danger-tint` | `circle-x` |
 
+### Swipe cards
+
+The first view of Priorities shows one scored request at a time, in the chosen order.
+
+- Right, **Add to plan** or → puts the request in the officer's plan. Left, **Later** or ← leaves it. **Undo** takes back the last one.
+- **A swipe never approves, scores or changes anything.** The plan is a list in this browser tab. **Plan a budget** opens Scenarios with only those requests included, and approval still needs a comparison, a reason and a confirmation.
+- The score is the biggest thing on the page. Beside it, four blocks sized by points show why. On phones they are behind **Check the score or change it**, which also holds keeping, adjusting and rejecting.
+- The same filters and orders work here as in the list. The **Cards** and **List** switch is always in the same place.
+
+### The town
+
+The dashboard's town has one block for each active neighbourhood. The chosen figure (money requested, money approved, need or number of requests) sets the height.
+
+- Each block has its value on a button. Choosing one shows that area's figures beside the town.
+- A flag marks an area with approved funding.
+- It is a picture of the figures, not a map, and says so.
+
 ### Request table
 
 The request table is the officer's main working view. The consumer provides the rows, sorting, filters and selected row.
@@ -302,7 +336,7 @@ The request table is the officer's main working view. The consumer provides the 
 - Put the plain title first and the reference below it.
 - Right-align numbers and use equal-width figures so that costs can be compared.
 - Put the unit in the heading, not in every cell.
-- Selected rows use `blue-tint` as well as a ticked box or `aria-selected`.
+- Selected rows use `page-tint` as well as a ticked box or `aria-selected`.
 - Load one page at a time and show the total number of results.
 - Headings that can sort are buttons with arrows. The first press on a number sorts from the highest, on a name from A. The same orders are in a **Sort by** menu, which is the only control on phones.
 - The rank on Priorities never changes with sorting, searching or filtering.
@@ -322,11 +356,11 @@ The score explanation shows a priority and every point behind it. The consumer p
 
 ### Recommendation and officer decision
 
-This pattern shows a system recommendation and a person's decision together. It is the most important rule in the interface: amber suggests, navy decides.
+This pattern shows a system recommendation and a person's decision together. It is the most important rule in the interface: amber suggests, ink decides.
 
 - Show both values. The original recommendation never disappears.
 - A decision always shows the person, the time and the reason.
-- Use navy blocks only for decisions already recorded.
+- Use ink blocks only for decisions already recorded.
 - Before approving a scenario, list what will be approved, deferred and rejected.
 
 ### Scenario comparison
@@ -352,7 +386,7 @@ A notice reports a result, a problem or something to know. The consumer provides
 
 The timeline is the permanent history of a request. The consumer provides events in date order.
 
-- Navy dots are things people did; amber dots are things the system did. The text also says which.
+- Ink dots are things people did; amber dots are things the system did. The text also says which.
 - Name the person and give the full date and time.
 - Events cannot be edited or removed.
 - Representatives see officer actions but not private officer details.
@@ -369,11 +403,10 @@ An empty state explains why a page has nothing on it and offers the next step. T
 The consumer provides the links allowed for the person's role and the current page.
 
 - Show only pages the person may open. The server still checks every request.
-- Mark the current page with `aria-current="page"`: `navy-soft` in the sidebar, a navy pill behind the icon in the tabs.
-- **Desktop:** the sidebar holds search, the links and the account menu. It can be narrowed to icons with their names as tooltips.
+- Mark the current page with `aria-current="page"`: an ink pill on desktop, and behind the icon in the tabs.
+- **Desktop:** the top row holds the links, search and the account menu.
 - **Phones:** three to five tabs. Less frequent pages and the account are under the last tab. A page above the tabs, such as one request or a form, hides them and has a Back button.
 - One badge, on the first link, counts what waits for this person: new requests for officers, questions for representatives.
-- Focus rings on navy are `amber`, because `blue-action` cannot be seen there.
 
 ### Sheet and dialog
 
@@ -405,9 +438,8 @@ Four steps, Sent, In review, Checked and Decision, show how far a request has co
 
 An example officer screen (UI-07) that shows how the parts fit together. Use it as the reference for desktop layout.
 
-- A 240px sidebar, then the page title with one main action, then the work.
-- The list and its explanation sit side by side, so choosing a row never loses the list.
-- Amber appears once in the page content, on the recommendation. The navy button is the officer's next step.
+- The score on the left, the card in the middle, the reasons on the right, and the buttons below the card.
+- The whole page takes the colour of the request's category.
 
 ### My requests, representative, phone
 
@@ -425,25 +457,25 @@ Copy this into `frontend/src/styles/tokens.css`. Components use these names and 
 
 ```css
 :root {
-  --ground: #f3f5f9;
+  --ground: #f4f5f8;
   --surface: #ffffff;
-  --navy: #1c2c4d;
-  --navy-deep: #131f38;
-  --navy-soft: #2c3e64;
+  --navy: #111a30;
+  --navy-deep: #000000;
+  --navy-soft: #2b3554;
   --on-navy: #ffffff;
-  --on-navy-muted: #c9d5e8;
+  --on-navy-muted: #c9d2e6;
   --amber: #fbb141;
   --amber-tint: #fef0d6;
   --amber-ink: #734700;
   --blue: #6594cd;
-  --blue-action: #2f619f;
-  --blue-tint: #e3ecf7;
-  --ink: #1c2c4d;
-  --ink-muted: #53617a;
-  --line: #d5dce6;
-  --line-strong: #76839a;
-  --hover: #f7f9fc;
-  --neutral-tint: #e9edf3;
+  --blue-action: #2457a6;
+  --blue-tint: #dfecff;
+  --ink: #111a30;
+  --ink-muted: #525c70;
+  --line: #dfe3ea;
+  --line-strong: #737d91;
+  --hover: #f6f7fa;
+  --neutral-tint: #eceef3;
   --success: #17694d;
   --success-tint: #ddf2e8;
   --teal: #146a6a;
@@ -456,6 +488,8 @@ Copy this into `frontend/src/styles/tokens.css`. Components use these names and 
   --chart-2: #c77a0a;
   --chart-3: #0a9c7c;
   --chart-4: #7e3f98;
+  --page: #ff9bc6;
+  --page-tint: color-mix(in srgb, var(--page) 28%, white);
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -464,15 +498,16 @@ Copy this into `frontend/src/styles/tokens.css`. Components use these names and 
   --space-8: 32px;
   --space-12: 48px;
   --space-16: 64px;
-  --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 24px;
+  --radius-sm: 16px;
+  --radius-md: 28px;
+  --radius-lg: 36px;
   --radius-full: 999px;
-  --shadow-panel: 0 1px 2px rgba(19,31,56,0.05);
-  --shadow-overlay: 0 16px 48px rgba(19,31,56,0.22);
+  --shadow-panel: none;
+  --shadow-overlay: 0 20px 60px rgba(17,26,48,0.28);
+  --spring: cubic-bezier(0.2, 1.3, 0.4, 1);
   --ease: cubic-bezier(0.2, 0, 0, 1);
-  --font-heading: "Montserrat", "Trebuchet MS", sans-serif;
-  --font-text: "Source Sans 3", "Segoe UI", sans-serif;
+  --font-heading: "Archivo Variable", "Archivo", "Arial Black", Arial, sans-serif;
+  --font-text: "Archivo Variable", "Archivo", "Helvetica Neue", Arial, sans-serif;
 }
 ```
 
