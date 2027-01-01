@@ -1,5 +1,5 @@
 import { ChevronRight, Layers, ListOrdered, Sparkle } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
 import { useAction, useLoad } from '../api/hooks'
@@ -15,7 +15,6 @@ import { amount, dateTime, money, number, plural, score } from '../format'
 import { useWide } from '../navigation'
 import { usePlan } from '../plan'
 import { PRIORITY_SORTS } from '../sorting'
-import { categoryTone } from '../tone'
 import { places } from './Queue'
 import { useListParams } from './useListParams'
 
@@ -28,8 +27,6 @@ export default function Priorities() {
   const sort = p.get('sort') || 'priority'
   const cards = p.get('view') !== 'list'
   const plan = usePlan(useUser().id)
-  const [category, setCategory] = useState<string>()
-  const show = useCallback((c?: string) => setCategory(c), [])
   const [todo, setTodo] = useState(false)
   const query = new URLSearchParams({ page: String(p.page), size: cards ? '100' : '20', sort })
   for (const k of ['q', 'neighbourhood_id', 'category_id']) if (p.get(k)) query.set(k, p.get(k))
@@ -104,7 +101,7 @@ export default function Priorities() {
       <button type="button" aria-pressed={!cards} onClick={() => { setChosen(null); p.change({ view: 'list' }) }}><ListOrdered size={18} aria-hidden />List</button>
     </div>)
   return (
-    <Page title="Priorities" fill className={cards ? 'cards-view' : ''} tone={cards && category ? categoryTone(category) : undefined} intro="The system recommends a priority and shows how it was reached. You decide whether to use it."
+    <Page title="Priorities" fill className={cards ? 'cards-view' : ''} intro="The system recommends a priority and shows how it was reached. You decide whether to use it."
       action={cards && !wide ? undefined : scoreNew || (cards ? undefined : <Link className="btn" to="/scenarios">Plan a budget</Link>)}>
       <ListBar lead={view} search={cards ? undefined : { label: 'Search title or reference', value: p.q, onChange: p.setQ }} onClear={() => p.change({ neighbourhood_id: '', category_id: '' })}
         filters={[
@@ -119,7 +116,7 @@ export default function Priorities() {
           filtered ? <div className="panel"><Empty title="No results for these filters" action={<Button kind="secondary" onClick={() => { p.clear(); if (!cards) p.change({ view: 'list' }) }}>Clear filters</Button>}>Try a shorter search or fewer filters.</Empty></div>
           : <div className="panel"><Empty title="No scored requests" action={<Link className="btn secondary" to="/queue?status=submitted">Open the queue</Link>}>{waiting.length ? 'Score the validated requests to see them ranked here.' : 'Review and validate requests first. They can then be scored.'}</Empty></div>
         ) : cards ? (
-          <Deck items={d.items} plan={plan} onExplain={setChosen} onShow={show} more={d.page * d.size < d.total ? () => p.change({ page: String(d.page + 1) }) : undefined} />
+          <Deck items={d.items} plan={plan} onExplain={setChosen} more={d.page * d.size < d.total ? () => p.change({ page: String(d.page + 1) }) : undefined} />
         ) : (
           <div className="panes">
             <section className={wide ? 'list' : 'panel panel-flush'} aria-label="Ranked requests">

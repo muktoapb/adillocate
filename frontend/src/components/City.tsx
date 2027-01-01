@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useWide } from '../navigation'
-import { calm } from '../tone'
+import { calm, useWide } from '../navigation'
 
 export interface Block { id: number; name: string; value: number; /** Short text on the label, and the full text for screen readers. */ label: string; about: string; flag?: boolean }
 
@@ -12,9 +11,9 @@ const box = (x: number, y: number, w: number, h: number, [top, left, right]: rea
   const d = w * 0.52
   return [{ p: at([x - w, y - h], [x, y + d - h], [x, y + d], [x - w, y]), f: left }, { p: at([x + w, y - h], [x, y + d - h], [x, y + d], [x + w, y]), f: right }, { p: at([x, y - d - h], [x + w, y - h], [x, y + d - h], [x - w, y - h]), f: top }]
 }
-const HOUSES = [['#ff8a6b', '#f3efe6', '#dcd5c6'], ['#4f8ff0', '#ffffff', '#dfe6ef'], ['#ffcf4d', '#fff6df', '#eadcb6'], ['#ff9fc0', '#fdf1f5', '#ecd3dd']]
-const GRASS = [['#a9dd8a', '#79b565', '#639c52'], ['#b8e39a', '#79b565', '#639c52']]
-const CHOSEN = ['#ffe9a6', '#e9b93c', '#d3a127']
+const HOUSE = ['#ffffff', '#f0f2f6', '#d3dae5']
+const TILES = [['#e6eaf0', '#cfd6e1', '#bcc5d3'], ['#edf0f4', '#cfd6e1', '#bcc5d3']]
+const CHOSEN = ['#3b5385', '#1c2c4d', '#14213b']
 
 /** Moves each height to its new value, one block shortly after the other. */
 function useHeights(goal: number[]) {
@@ -54,17 +53,15 @@ export function City({ blocks, selected, onSelect, label }: { blocks: Block[]; s
   return (
     <div className="city" style={{ aspectRatio: `${width} / ${height}`, maxWidth: width * 1.5 }} role={label ? 'group' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <svg viewBox={`${left} ${top} ${width} ${height}`} aria-hidden>
-        <polygon points={ground(34, 34)} fill="#5fb4e6" /><polygon points={ground(0, 14)} fill="#d9b678" /><polygon points={ground(0, 0)} fill="#f6e2ae" />
+        <polygon points={ground(0, 12)} fill="#dfe4ec" /><polygon points={ground(0, 0)} fill="#f6f7f9" />
         {order.map((i) => {
           const b = blocks[i], { c, r, x, y } = place(i), on = b.id === selected, h = heights[i], roof = y - h, tall = i % 3 === 2
           const houses = tall ? [[0, -20, 15, 46], [-32, -2, 14, 32], [30, 0, 14, 26]] : [[-6, -24, 13, 13], [-36, -2, 14, 15], [12, 6, 14, 14]]
-          const faces = [...box(x, y, 84, h, on ? CHOSEN : GRASS[(c + r) % 2]), ...houses.flatMap(([dx, dy, w, high], n) => box(x + dx, roof + dy, w, high, HOUSES[(i + n) % 4]))]
-          const trees = tall ? [[56, 0], [-10, 26]] : [[46, -6], [36, 12], [-12, 28]]
+          const faces = [...box(x, y, 84, h, on ? CHOSEN : TILES[(c + r) % 2]), ...houses.flatMap(([dx, dy, w, high]) => box(x + dx, roof + dy, w, high, HOUSE))]
           return (
             <g key={b.id} onClick={onSelect && (() => onSelect(b.id))} className={onSelect && 'tile'}>
               {faces.map((f, n) => <polygon key={n} points={f.p} fill={f.f} />)}
-              {trees.map(([dx, dy]) => <g key={dx}><circle cx={x + dx} cy={roof + dy - 7} r={8} fill="#3f9a57" /><circle cx={x + dx - 2} cy={roof + dy - 10} r={5} fill="#5fb873" /></g>)}
-              {b.flag && <g><path d={`M${x + 46} ${roof + 2}v-44h3v44z`} fill="#111a30" /><path d={`M${x + 49} ${roof - 42}l25 9l-25 9z`} fill="#c03a8a" /></g>}
+              {b.flag && <g><path d={`M${x + 46} ${roof + 2}v-44h3v44z`} fill="#1c2c4d" /><path d={`M${x + 49} ${roof - 42}l25 9l-25 9z`} fill="#1c2c4d" /></g>}
             </g>)
         })}
       </svg>

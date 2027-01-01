@@ -3,7 +3,6 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 're
 import { Link, useLocation, useNavigationType } from 'react-router'
 import wordmark from '../assets/logo/adillocate-wordmark.png'
 import { useBack, useWide } from '../navigation'
-import { placeTone, useTone } from '../tone'
 import { Button } from './ui'
 
 const places = new Map<string, number>()
@@ -50,13 +49,9 @@ interface Props {
   /** For lists that fill the window and scroll inside it. */
   fill?: boolean
   className?: string
-  /** The colour behind the page. Each section has its own. */
-  tone?: string
 }
 
-export function Page({ title, intro, action, add, back, fill, tone, className = '', children }: Props) {
-  const { pathname } = useLocation()
-  useTone(tone ?? placeTone(pathname))
+export function Page({ title, intro, action, add, back, fill, className = '', children }: Props) {
   const wide = useWide()
   const root = useArrival(Boolean(back))
   const goBack = useBack(back)
@@ -72,7 +67,7 @@ export function Page({ title, intro, action, add, back, fill, tone, className = 
   const header = (
     <header className="head">
       {wide && back && <button type="button" className="icon-btn no-print" onClick={goBack} aria-label="Back" title="Back"><ChevronLeft size={22} aria-hidden /></button>}
-      <div className="titles"><h1 ref={heading} className={title.length > 32 ? 'long' : ''}>{title}</h1>{intro && <div className="intro">{intro}</div>}</div>
+      <div className="titles"><h1 ref={heading}>{title}</h1>{intro && <div className="intro">{intro}</div>}</div>
       {wide && (action || add) && (
         <div className="row no-print head-actions">
           {action}

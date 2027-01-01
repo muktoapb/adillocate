@@ -133,6 +133,17 @@ The whole process from start to finish, newest step last. Each step names what w
 - Rehearsed a first deployment from `compose.yml` alone, behind a proxy with HTTPS: an empty database filled itself, sign-in gave a secure cookie, a backup was made and restored, and the data survived a redeployment.
 - `docs/deployment.md` now matches Dokploy's current screens; its Isolated Deployments option has been retired.
 
+## Step 17. Clean and minimal, with a sidebar (1 Jan 2027)
+
+- After using the Cards look, Mukto asked for a clean, minimal design instead of a different background colour in different places, perhaps with a sidebar on desktop.
+- **One white background on every screen.** The colour for each page and category is gone, with the category pictures. One dark blue from the logo marks actions and decisions, and amber is only the small spark beside what the system recommends.
+- **The desktop sidebar is back**, now white. It narrows to icons with its button or ⌘B.
+- **Calmer shapes and type:** thin borders, smaller corners and lighter Poppins headings. Status labels keep colour on the icon only.
+- The swipe cards and the town stay, restyled. The score's four parts are four labelled bars instead of one bar in four colours.
+- The live card beside the request form was removed, to keep the form simple.
+- 30 screens were compared side by side, on phone and desktop sizes. Scoring, permissions and budget rules did not change.
+- `design.md` is now version 4.
+
 ## What comes next
 
 See `docs/status.md`. Add a new step here after each piece of work.
