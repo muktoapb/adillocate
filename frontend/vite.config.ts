@@ -13,7 +13,7 @@ function serviceWorker(): Plugin {
       order: 'post',
       handler(_, bundle) {
         // Browsers need only one format and the Latin letters; other font files load when they are used.
-        const built = Object.keys(bundle).filter((f) => f !== 'index.html' && (!f.endsWith('.woff2') || /-latin-wdth-normal/.test(f)) && !f.endsWith('.map'))
+        const built = Object.keys(bundle).filter((f) => f !== 'index.html' && (!f.endsWith('.woff2') || /-latin-\d+-normal/.test(f)) && !f.endsWith('.map'))
         const files = ['/index.html', '/manifest.webmanifest', '/icons/icon-192.png', ...built.map((f) => `/${f}`)].sort()
         const page = bundle['index.html']
         const version = createHash('sha256').update(files.join()).update(page?.type === 'asset' ? page.source : '').digest('hex').slice(0, 12)

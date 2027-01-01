@@ -137,26 +137,26 @@ These are pixel images. For large printing, use a vector (SVG or PDF) version fr
 
 ## 5. Typography
 
-- **Archivo** for everything. It is one variable font with a width axis: headings and numbers are wide and very heavy, text is normal width.
+- **Poppins** for everything, chosen by Mukto. Headings and key numbers are extra bold (800), text is regular (400). Four weights are loaded: 400, 600, 700 and 800.
+- Poppins has no equal-width figures, so digits in a column can be slightly out of line. Right-align numbers and show the same number of decimals.
 - Use `page-title` once per page, `section-title` for panels, `body` for text and `caption` for details.
 - Nothing is smaller than 14px, apart from the words under the phone tabs and the numbers in badges (12px, bold). Fields are never smaller than 16px, so phones do not zoom in.
 - Use sentence case everywhere, including buttons and table headings. No all-capitals labels.
 - Keep reading text below 75 characters a line.
-- Use equal-width figures (`tabular-nums`) for costs and scores.
 
 ### Text styles
 
-| Style | Width and weight | Size / line height | Letter spacing | Use |
+| Style | Weight | Size / line height | Letter spacing | Use |
 |---|---|---|---|---|
-| `score` | 125%, 850 | 120px to 220px on desktop, 64px on a phone's card | -0.06em | The score of the card in front. |
-| `page-title` | 125%, 850 | 28px to 40px on phones, 36px to 52px on desktop; 34px for titles over 32 letters | -0.035em | One per page. |
-| `card-title` | 125%, 850 | 34px / 35px, 25px / 27px on phones | -0.035em | The request on a card. |
-| `section-title` | 118%, 800 | 21px / 26px | -0.025em | Panel and section headings. |
-| `figure` | 120%, 850 | 30px / 34px | -0.035em | One key number in a panel. |
-| `body` | 100%, 400 | 16px / 24px | Normal | Default text, fields and table cells. |
-| `body-strong` | 100%, 650 to 700 | 16px / 24px | Normal | Buttons, links, row titles and totals. |
-| `label` | 100%, 650 | 15px / 20px | Normal | Field labels. Sentence case. |
-| `caption` | 100%, 400 | 14px / 20px | Normal | Help text, times and versions. The smallest size allowed. |
+| `score` | 800 | 120px to 220px on desktop, 64px on a phone's card | -0.06em | The score of the card in front. |
+| `page-title` | 800 | 28px to 40px on phones, 36px to 52px on desktop; 34px for titles over 32 letters | -0.02em | One per page. |
+| `card-title` | 800 | 34px / 35px, 25px / 27px on phones | -0.02em | The request on a card. |
+| `section-title` | 700 | 20px / 26px | -0.015em | Panel and section headings. |
+| `figure` | 800 | 30px / 34px | -0.02em | One key number in a panel. |
+| `body` | 400 | 16px / 24px | Normal | Default text and fields. Desktop table cells are 15px / 22px. |
+| `body-strong` | 600 to 700 | 16px / 24px | Normal | Buttons, links, row titles and totals. |
+| `label` | 600 | 15px / 20px | Normal | Field labels. Sentence case. |
+| `caption` | 400 | 14px / 20px | Normal | Help text, times and versions. The smallest size allowed. |
 
 ---
 
@@ -334,7 +334,7 @@ The dashboard's town has one block for each active neighbourhood. The chosen fig
 The request table is the officer's main working view. The consumer provides the rows, sorting, filters and selected row.
 
 - Put the plain title first and the reference below it.
-- Right-align numbers and use equal-width figures so that costs can be compared.
+- Right-align numbers so that costs can be compared.
 - Put the unit in the heading, not in every cell.
 - Selected rows use `page-tint` as well as a ticked box or `aria-selected`.
 - Load one page at a time and show the total number of results.
@@ -506,8 +506,8 @@ Copy this into `frontend/src/styles/tokens.css`. Components use these names and 
   --shadow-overlay: 0 20px 60px rgba(17,26,48,0.28);
   --spring: cubic-bezier(0.2, 1.3, 0.4, 1);
   --ease: cubic-bezier(0.2, 0, 0, 1);
-  --font-heading: "Archivo Variable", "Archivo", "Arial Black", Arial, sans-serif;
-  --font-text: "Archivo Variable", "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-heading: "Poppins", "Avenir Next", "Segoe UI", Arial, sans-serif;
+  --font-text: "Poppins", "Avenir Next", "Segoe UI", Arial, sans-serif;
 }
 ```
 

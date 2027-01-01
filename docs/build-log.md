@@ -113,7 +113,7 @@ The whole process from start to finish, newest step last. Each step names what w
 ## Step 14. The Cards look, with a town on the dashboard (1 Jan 2027)
 
 - After trying step 13, Mukto asked for a "very modern UI, interactive and creative". Three clickable directions were made, and Mukto chose **Cards, with the City map**.
-- **Every screen changed:** one bold colour behind white cards, very large type (Archivo), round buttons, and pictures for each category. The desktop sidebar became a row along the top.
+- **Every screen changed:** one bold colour behind white cards, very large type, round buttons, and pictures for each category. The desktop sidebar became a row along the top.
 - **Priorities opens as cards.** Swipe right to add a request to your plan, left to leave it for later. Buttons, arrow keys and **Undo** do the same. A switch shows the earlier list, with its explanation beside it.
 - **A swipe approves nothing.** In the sample the button said "Approve", but funding can only be approved by comparing and confirming a budget, and that rule did not change. The plan is kept in the browser tab, and **Plan a budget** opens Scenarios with only those requests.
 - **The dashboard has a town.** Each neighbourhood is a block, and its height shows money requested, money approved, need or the number of requests. The tables with the same figures are still below it.
@@ -121,6 +121,11 @@ The whole process from start to finish, newest step last. Each step names what w
 - `GET /priorities` now also returns each description, for the cards. Scoring, permissions and budget rules did not change.
 - Narrowing the sidebar (⌘B) is gone, because there is no sidebar.
 - `design.md` is now version 3.
+
+## Step 15. Poppins (1 Jan 2027)
+
+- Mukto asked for the Poppins font. It now sets every heading, number and text, from files kept in the app, so nothing loads from Google.
+- Letter spacing, line heights and the text size in desktop tables were adjusted to it. Poppins is a little wider for text and narrower for headings than the font before it (Archivo).
 
 ## What comes next
 
