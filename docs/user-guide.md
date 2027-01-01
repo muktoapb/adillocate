@@ -1,5 +1,19 @@
 # User guide
 
+## Install it as an app
+
+- **iPhone or iPad:** open the address in Safari, tap **Share**, then **Add to Home Screen**.
+- **Android:** open it in Chrome and press **Install** on the card, or use the **Account** or **More** tab.
+- **Computer:** in Chrome or Edge, open the account menu at the bottom left and choose **Install the app**. In Safari on a Mac, use **File**, **Add to Dock**.
+
+Phones install it only from an address with HTTPS. On the computer that runs it, `http://localhost:8080` works too.
+
+## Find and sort
+
+- Press a column heading to sort by it, and again to turn the order round. **Sort by** has every order, also on phones.
+- On a computer, ⌘K or Ctrl+K finds any request, page or action.
+- On a phone, pull a list down to refresh it, and pull a sheet down to close it.
+
 ## Community representatives
 
 1. **New request** opens a form with four steps: the need, its size and cost, files, and a final check.
@@ -12,14 +26,14 @@
 
 1. **Request queue:** open a submitted request and choose **Start review**.
 2. **Review:** confirm or correct the urgency, people and cost, and rate the feasibility. You can also ask a question or reject the request with a reason. The original values are kept.
-3. **Priorities:** choose **Score validated requests**. Select a row to see what set its score, the reason, and the formula's points. You can keep, adjust or reject the recommendation, always with a reason.
+3. **Priorities:** choose **Score validated requests**. Go through the cards: swipe right or press **Add to plan**, swipe left or press **Later**. This approves nothing; **Plan a budget** compares only the requests you picked. Choose **Check the score or change it** on a card, or a row in the **List** view, to see what set its score, the reason, and the formula's points. You can keep, adjust or reject the recommendation, always with a reason.
    The AI model or the formula sets the score, as chosen in Settings. If the AI model cannot answer, the formula is used and labelled. Scores marked out of date can be scored again with one button, which shows how many requests it covers.
    When the formula is chosen, **Ask the AI model** adds a second opinion that changes nothing.
 4. **Scenarios:** enter a budget and compare options.
    - *Urgent-first* goes down the list by urgency and skips what no longer fits.
    - *Balanced* finds the highest total priority without giving one area more than its limit.
 5. **Review for approval** lists what will be approved and deferred. You can reject an unselected request here. Enter a reason and choose **Approve scenario**. This cannot be undone.
-6. **Dashboard** and **Report** show totals. The report downloads as CSV or prints to PDF.
+6. **Dashboard** and **Report** show totals. Tap a block of the town to see that neighbourhood, and choose what its height shows. The report downloads as CSV or prints to PDF.
 
 If something changed after you ran a scenario, approval stops and nothing is saved. Run it again.
 

@@ -1,95 +1,102 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
 import { useAction, useLoad } from '../api/hooks'
 import { scoreRequests } from '../api/scoring'
-import type { Reference, RequestList } from '../api/types'
+import type { Reference, RequestList, RequestSummary } from '../api/types'
+import { CategoryIcon } from '../components/Category'
+import { Cell, type Column, DataTable } from '../components/DataTable'
+import { InstallCard } from '../components/Install'
+import { Chips, ListBar } from '../components/ListBar'
 import { Page } from '../components/Page'
-import { Button, Empty, ErrorNotice, Load, Notice, Pager, Select, Status, STATUSES, statusText, TextField } from '../components/ui'
-import { amount, date, plural } from '../format'
-import { useDebounced } from './useDebounced'
+import { Button, Empty, ErrorNotice, Level, Load, Notice, Pager, Status, STATUSES, statusText } from '../components/ui'
+import { amount, date, money, number, plural } from '../format'
+import { useWide } from '../navigation'
+import { QUEUE_SORTS } from '../sorting'
+import { useListParams } from './useListParams'
+
+export const places = (list: { id: number; name: string }[] | undefined): [string, string][] => list?.map((n) => [String(n.id), n.name]) ?? []
 
 export default function Queue() {
-  const [params, setParams] = useSearchParams()
-  const [q, setQ] = useState(params.get('q') ?? '')
-  const search = useDebounced(q)
+  const wide = useWide()
   const [picked, setPicked] = useState<number[]>([])
+  const p = useListParams(() => setPicked([]))
   const [result, setResult] = useState('')
   const [done, setDone] = useState(0)
   const { busy, error, run } = useAction()
-  const reference = useLoad<Reference>('/reference-data')
-  const page = Number(params.get('page')) || 1
-  const query = new URLSearchParams({ page: String(page), size: '20', q: search, sort: params.get('sort') ?? 'newest' })
-  for (const k of ['status', 'neighbourhood_id', 'category_id']) if (params.get(k)) query.set(k, params.get(k)!)
-  const list = useLoad<RequestList>(`/requests?${query}`)
-  const set = (k: string, v: string) => {
-    setPicked([])
-    setParams((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); if (k !== 'page') n.delete('page'); return n }, { replace: k !== 'page' })
-  }
-  const clear = () => { setQ(''); setPicked([]); setParams({}, { replace: true }) }
+  const reference = useLoad<Reference>('/reference-data', { keep: true })
+  const status = p.get('status'), sort = p.get('sort') || 'newest'
+  const query = new URLSearchParams({ page: String(p.page), size: wide ? '25' : '20', sort })
+  for (const k of ['q', 'status', 'neighbourhood_id', 'category_id']) if (p.get(k)) query.set(k, p.get(k))
+  const list = useLoad<RequestList>(`/requests?${query}`, { keep: true })
+  const counts = list.data?.status_counts
+  const filtered = Boolean(p.q || status || p.get('neighbourhood_id') || p.get('category_id'))
   const scoreable = list.data?.items.filter((r) => r.status === 'validated').map((r) => r.id) ?? []
-  const toggle = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
+  // On phones the boxes appear only in the Validated list, where they have a use.
+  const picking = scoreable.length > 0 && (wide || status === 'validated')
+  const all = picked.length === scoreable.length
+  const toggle = (id: number) => setPicked((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]))
   const scorePicked = () => run(async () => {
     setResult('')
     try { setResult(await scoreRequests(picked, setDone)) } finally { setPicked([]); list.reload() }
   })
+  const box = (r: RequestSummary) => <label className="check-target"><input type="checkbox" checked={picked.includes(r.id)} onChange={() => toggle(r.id)} /><span className="sr">Select {r.reference}</span></label>
+  const columns: Column<RequestSummary>[] = [
+    ...(picking ? [{ head: 'Select', hideHead: true, cell: (r: RequestSummary) => r.status === 'validated' && box(r) }] : []),
+    { head: 'Request', className: 'opens', sorts: { up: 'title', down: 'title_z' }, cell: (r) => <div className="with-icon"><CategoryIcon name={r.category?.name} /><div><Link className="title-link" to={`/requests/${r.id}`}>{r.title}</Link><p className="caption">{r.reference}, {r.category?.name}</p></div></div> },
+    { head: 'Neighbourhood', sorts: { up: 'area', down: 'area_z' }, cell: (r) => r.neighbourhood?.name },
+    { head: 'Status', cell: (r) => <Status value={r.status} /> },
+    { head: 'Urgency', right: true, sorts: { down: 'urgency', up: 'urgency_low' }, cell: (r) => <Level value={r.urgency} /> },
+    { head: 'People', right: true, className: 'roomy', sorts: { down: 'people' }, cell: (r) => number(r.people!) },
+    { head: 'Cost (RM)', right: true, sorts: { down: 'cost', up: 'cost_low' }, cell: (r) => amount(r.cost_sen!) },
+    { head: 'Sent', right: true, className: 'nowrap', sorts: { down: 'sent', up: 'oldest' }, cell: (r) => date(r.submitted_at!) },
+  ]
+  const phone = (r: RequestSummary) => ({
+    to: `/requests/${r.id}`, lead: <CategoryIcon name={r.category?.name} />, title: r.title, sub: `${r.reference}, ${r.neighbourhood?.name}`,
+    children: <span className="cell-line"><Status value={r.status} /><span className="caption num">{money(r.cost_sen!)}</span></span>,
+  })
+  const picks = picked.length > 0 && (
+    <div className="dock picking">
+      <p className="strong">{plural(picked.length, 'request')} selected</p>
+      <Button kind="quiet" onClick={() => setPicked([])}>Clear</Button>
+      <Button busy={busy} onClick={scorePicked}>Score {plural(picked.length, 'request')}</Button>
+    </div>)
   return (
-    <Page title="Request queue" intro="Check new requests, then score the validated ones.">
-      <div className="filters">
-        <TextField label="Search title or reference" type="search" value={q} onChange={(e) => { setQ(e.target.value); if (page > 1) set('page', '') }} />
-        <Select label="Status" value={params.get('status') ?? ''} onChange={(e) => set('status', e.target.value)}>
-          <option value="">All statuses</option>
-          {STATUSES.filter((s) => s !== 'draft').map((s) => <option key={s} value={s}>{statusText(s)}{list.data ? ` (${list.data.status_counts[s] ?? 0})` : ''}</option>)}
-        </Select>
-        <Select label="Neighbourhood" value={params.get('neighbourhood_id') ?? ''} onChange={(e) => set('neighbourhood_id', e.target.value)}>
-          <option value="">All neighbourhoods</option>{reference.data?.neighbourhoods.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
-        </Select>
-        <Select label="Category" value={params.get('category_id') ?? ''} onChange={(e) => set('category_id', e.target.value)}>
-          <option value="">All categories</option>{reference.data?.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </Select>
-        <Select label="Sort by" value={params.get('sort') ?? 'newest'} onChange={(e) => set('sort', e.target.value)}>
-          <option value="newest">Latest change</option><option value="oldest">Longest waiting</option>
-          <option value="cost">Highest cost</option><option value="urgency">Most urgent</option>
-        </Select>
-      </div>
-      <ErrorNotice error={error} />
-      {result && <Notice kind="success" action={<div><Link to="/priorities">See the priorities</Link></div>}>{result}</Notice>}
-      {busy && <p role="status" className="caption">Scored {done} of {plural(picked.length, 'request')}. Keep this page open.</p>}
+    <Page title="Request queue" intro="Check new requests, then score the validated ones." fill>
+      {!wide && <InstallCard />}
+      <ListBar search={{ label: 'Search title or reference', value: p.q, onChange: p.setQ }} onClear={() => p.change({ neighbourhood_id: '', category_id: '' })}
+        filters={[
+          { label: 'Neighbourhood', all: 'All neighbourhoods', value: p.get('neighbourhood_id'), onChange: p.set('neighbourhood_id'), options: places(reference.data?.neighbourhoods) },
+          { label: 'Category', all: 'All categories', value: p.get('category_id'), onChange: p.set('category_id'), options: places(reference.data?.categories) }]}
+        sort={{ value: sort, onChange: p.set('sort'), options: QUEUE_SORTS }}
+        chips={<Chips label="Status" value={status} onChange={p.set('status')} options={[
+          { value: '', text: 'All', count: counts && Object.values(counts).reduce((a, b) => a + b, 0) },
+          ...STATUSES.filter((s) => s !== 'draft').map((s) => ({ value: s as string, text: statusText(s), count: counts && (counts[s] ?? 0) }))]} />} />
+      {(error || result || busy) && (
+        <div className="messages">
+          <ErrorNotice error={error} />
+          {result && <Notice kind="success" action={<div><Link to="/priorities">See the priorities</Link></div>}>{result}</Notice>}
+          {busy && <p role="status" className="caption">Scored {done} of {plural(picked.length, 'request')}. Keep this page open.</p>}
+        </div>)}
       <Load from={list}>
         {(d) => (
-          <section className="panel panel-flush" aria-label="Requests">
-            {scoreable.length > 0 && (
-              <div className="panel-head" style={{ borderBottom: '1px solid var(--line)' }}>
-                <p className="caption">{picked.length ? `${plural(picked.length, 'validated request')} selected` : 'Select validated requests to score them together.'}</p>
-                <div className="row">
-                  <Button kind="quiet" onClick={() => setPicked(picked.length === scoreable.length ? [] : scoreable)}>{picked.length === scoreable.length ? 'Clear selection' : `Select all ${scoreable.length} on this page`}</Button>
-                  {picked.length > 0 && <Button busy={busy} onClick={scorePicked}>Score {plural(picked.length, 'request')}</Button>}
-                </div>
-              </div>
-            )}
+          <section className={wide ? 'list' : 'panel panel-flush'} aria-label="Requests">
             {d.items.length ? (
               <>
-                <div className="scroll">
-                  <table className="cards">
-                    <thead><tr>{scoreable.length > 0 && <th><span className="sr">Select</span></th>}<th>Request</th><th>Neighbourhood</th><th>Status</th><th className="right">Urgency</th><th className="right">Cost (RM)</th><th className="right">Sent</th></tr></thead>
-                    <tbody>{d.items.map((r) => (
-                      <tr key={r.id} className={picked.includes(r.id) ? 'selected' : ''}>
-                        {scoreable.length > 0 && <td>{r.status === 'validated' && <label className="check-target"><input type="checkbox" checked={picked.includes(r.id)} onChange={() => toggle(r.id)} /><span className="sr">Select {r.reference}</span></label>}</td>}
-                        <td><div><Link className="title-link" to={`/requests/${r.id}`}>{r.title}</Link><p className="caption">{r.reference}, {r.category?.name}</p></div></td>
-                        <td data-label="Neighbourhood">{r.neighbourhood?.name}</td>
-                        <td data-label="Status"><Status value={r.status} /></td>
-                        <td className="right" data-label="Urgency">{r.urgency}</td>
-                        <td className="right" data-label="Cost (RM)">{amount(r.cost_sen!)}</td>
-                        <td className="right nowrap" data-label="Sent">{date(r.submitted_at!)}</td>
-                      </tr>))}</tbody>
-                  </table>
+                {picking && !picked.length && <div className="pick-hint row between"><p className="caption">Select validated requests to score them together.</p><Button kind="quiet" onClick={() => setPicked(all ? [] : scoreable)}>Select all {scoreable.length} on this page</Button></div>}
+                {wide && picks}
+                <div className="list-scroll" data-scroll>
+                  {!wide && picking
+                    ? <ul className="cells" aria-label="Requests">{d.items.map((r) => <li key={r.id} className={`pick-cell ${picked.includes(r.id) ? 'selected' : ''}`}>{box(r)}<Cell {...phone(r)} lead={undefined} /></li>)}</ul>
+                    : <DataTable label="Requests" rows={d.items} rowKey={(r) => r.id} columns={columns} phone={phone} sort={{ value: sort, onChange: p.set('sort') }} selected={(r) => picked.includes(r.id)} />}
                 </div>
-                <Pager {...d} noun="request" onPage={(p) => set('page', String(p))} />
+                <Pager {...d} noun="request" onPage={(n) => p.change({ page: String(n) })} />
               </>
-            ) : <Empty title={params.size || search ? 'No results for these filters' : 'No requests yet'} action={params.size || search ? <Button kind="secondary" onClick={clear}>Clear filters</Button> : undefined}>
-              {params.size || search ? 'Try a shorter search or fewer filters.' : 'Requests appear here as soon as representatives send them.'}</Empty>}
+            ) : <Empty title={filtered ? 'No results for these filters' : 'No requests yet'} action={filtered ? <Button kind="secondary" onClick={p.clear}>Clear filters</Button> : undefined}>
+              {filtered ? 'Try a shorter search or fewer filters.' : 'Requests appear here as soon as representatives send them.'}</Empty>}
           </section>
         )}
       </Load>
+      {!wide && picks}
     </Page>
   )
 }

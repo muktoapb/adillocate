@@ -2,6 +2,7 @@ import { Download, Printer } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 import { useLoad } from '../api/hooks'
 import type { Policy, StatusName } from '../api/types'
+import { DataTable } from '../components/DataTable'
 import { Page } from '../components/Page'
 import { Button, Empty, Load, Select, Status } from '../components/ui'
 import { amount, date, dateTime, money, number, plural, POLICY } from '../format'
@@ -22,10 +23,10 @@ export default function Report() {
   const chosen = data.data?.rounds.find((r) => String(r.id) === round)
   return (
     <Page title="Allocation report" intro="Figures come only from recorded decisions."
-      action={<><a className="btn" href={csv} download><Download size={18} aria-hidden />Download CSV</a><Button kind="secondary" icon={Printer} onClick={() => window.print()}>Print or save as PDF</Button></>}>
+      action={<><a className="btn" href={csv} download><Download size={18} aria-hidden />Download CSV</a><Button kind="secondary" icon={Printer} onClick={() => window.print()}>Print<span className="sr"> or save as PDF</span></Button></>}>
       <Load from={data}>
         {(d) => (
-          <div className="stack stack-6">
+          <>
             <div className="no-print" style={{ maxWidth: 420 }}><Select label="Round" value={round} onChange={(e) => setParams(e.target.value ? { round: e.target.value } : {})}>
               <option value="">All rounds</option>{d.rounds.map((r) => <option key={r.id} value={r.id}>{date(r.approved_at)}, {POLICY[r.policy].name.toLowerCase()}, {money(r.budget_sen)}</option>)}</Select></div>
             <p className="print-only">Adillocate: AI Community Resource Allocation System. Printed {dateTime(new Date().toISOString())}. {chosen ? `Round decided ${dateTime(chosen.approved_at)}.` : 'All rounds.'} Demonstration data; all people and places are invented.</p>
@@ -38,12 +39,18 @@ export default function Report() {
             {GROUPS.map((g) => { const rows = d.rows.filter((r) => r.outcome === g); return rows.length > 0 && (
               <section key={g} className="panel panel-flush">
                 <div className="panel-head"><h2 className="row"><Status value={g} />{plural(rows.length, 'decision')}</h2></div>
-                <div className="scroll"><table className="cards"><thead><tr><th>Request</th><th>Neighbourhood</th><th className="right">Cost (RM)</th><th>Reason</th><th>Decided</th></tr></thead>
-                  <tbody>{rows.map((r) => <tr key={`${r.scenario_id}-${r.reference}`}><td><div><span className="strong">{r.title}</span><p className="caption">{r.reference}, {r.category}</p></div></td><td data-label="Neighbourhood">{r.neighbourhood}</td><td className="right" data-label="Cost (RM)">{amount(r.cost_sen)}</td><td style={{ maxWidth: 320 }}>{r.reason}</td><td data-label="Decided"><div>{date(r.at)}<p className="caption">{r.officer}</p></div></td></tr>)}</tbody></table></div>
+                <div className="scroll"><DataTable label={`${plural(rows.length, 'decision')}: ${g}`} rows={rows} rowKey={(r) => `${r.scenario_id}-${r.reference}`} columns={[
+                  { head: 'Request', by: (r) => r.title, cell: (r) => <><span className="strong">{r.title}</span><p className="caption">{r.reference}, {r.category}</p></> },
+                  { head: 'Neighbourhood', by: (r) => r.neighbourhood, cell: (r) => r.neighbourhood }, { head: 'Cost (RM)', right: true, by: (r) => r.cost_sen, cell: (r) => amount(r.cost_sen) },
+                  { head: 'Reason', cell: (r) => <div style={{ maxWidth: 320 }}>{r.reason}</div> }, { head: 'Decided', className: 'nowrap', by: (r) => r.at, cell: (r) => <>{date(r.at)}<p className="caption">{r.officer}</p></> },
+                ]} phone={(r) => ({ title: r.title, sub: `${r.reference}, ${r.neighbourhood}`, end: <span className="strong">{money(r.cost_sen)}</span>, children: <span className="caption">{r.reason} {r.officer}, {date(r.at)}</span> })} /></div>
               </section>) })}
             {d.pending.length > 0 && <section className="panel panel-flush"><div className="panel-head"><h2 className="row"><Status value="decision_pending" />{number(d.pending.length)} waiting</h2></div>
-              <div className="scroll"><table className="cards"><thead><tr><th>Request</th><th>Neighbourhood</th><th className="right">Cost (RM)</th></tr></thead><tbody>{d.pending.map((r) => <tr key={r.reference}><td><div><span className="strong">{r.title}</span><p className="caption">{r.reference}, {r.category}</p></div></td><td data-label="Neighbourhood">{r.neighbourhood}</td><td className="right" data-label="Cost (RM)">{amount(r.cost_sen)}</td></tr>)}</tbody></table></div></section>}
-          </div>
+              <div className="scroll"><DataTable label="Waiting for a decision" rows={d.pending} rowKey={(r) => r.reference} columns={[
+                { head: 'Request', by: (r) => r.title, cell: (r) => <><span className="strong">{r.title}</span><p className="caption">{r.reference}, {r.category}</p></> },
+                { head: 'Neighbourhood', by: (r) => r.neighbourhood, cell: (r) => r.neighbourhood }, { head: 'Cost (RM)', right: true, by: (r) => r.cost_sen, cell: (r) => amount(r.cost_sen) },
+              ]} phone={(r) => ({ title: r.title, sub: `${r.reference}, ${r.neighbourhood}`, end: <span className="strong">{money(r.cost_sen)}</span> })} /></div></section>}
+          </>
         )}
       </Load>
     </Page>

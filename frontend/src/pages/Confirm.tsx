@@ -13,7 +13,7 @@ export default function Confirm() {
   const [params] = useSearchParams()
   const run = useLoad<Run>(`/scenarios/${id}`)
   return (
-    <Page title="Confirm the decision" intro="Check what will change. Approved and rejected requests cannot be changed afterwards.">
+    <Page title="Confirm the decision" back={`/scenarios/${id}`} intro="Check what will change. Approved and rejected requests cannot be changed afterwards.">
       <Load from={run}>
         {(r) => {
           const option = r.options.find((o) => o.id === Number(params.get('option')))
@@ -43,13 +43,13 @@ function Decision({ run, option }: { run: Run; option: Option }) {
     if (Object.keys(bad).length) { requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()); return }
     act(async () => {
       await api(`/scenarios/${option.id}/approve`, 'POST', { reason, rejected: rejected.map((r) => ({ request_id: r.id, reason: declined[r.id] })) })
-      navigate(`/scenarios/${run.id}`, { state: { approved: true } })
+      navigate(`/scenarios/${run.id}`, { replace: true, state: { approved: true } })
     })
   }
   const Row = ({ r }: { r: RunRequest }) => <><span><span className="strong">{r.title}</span><span className="caption" style={{ display: 'block' }}>{r.reference}, {r.neighbourhood}</span></span><span className="num nowrap">RM {amount(r.cost_sen)}</span></>
   return (
     <div className="split">
-      <div className="stack stack-6">
+      <div className="stack">
         <section className="panel stack"><h2>{plural(funded.length, 'request')} will be approved</h2>
           <ul className="divide">{funded.map((r) => <li key={r.id} className="row between" style={{ padding: 'var(--space-3) 0', flexWrap: 'nowrap' }}><Row r={r} /></li>)}</ul></section>
         {rest.length > 0 && <section className="panel stack"><h2>{plural(rest.length - rejected.length, 'request')} will be deferred{rejected.length > 0 && ` and ${rejected.length} rejected`}</h2>
@@ -57,7 +57,7 @@ function Decision({ run, option }: { run: Run; option: Option }) {
           <ul className="divide">{rest.map((r) => (
             <li key={r.id} className="stack stack-2" style={{ padding: 'var(--space-3) 0' }}>
               <div className="row between" style={{ flexWrap: 'nowrap' }}><Row r={r} /></div>
-              <label className="row" style={{ minHeight: 44 }}><input type="checkbox" checked={r.id in declined} onChange={(e) => setDeclined((d) => { const n = { ...d }; if (e.target.checked) n[r.id] = ''; else delete n[r.id]; return n })} />Reject instead<span className="sr"> {r.reference}</span></label>
+              <label className="check-row"><input type="checkbox" checked={r.id in declined} onChange={(e) => setDeclined((d) => { const n = { ...d }; if (e.target.checked) n[r.id] = ''; else delete n[r.id]; return n })} />Reject instead<span className="sr"> {r.reference}</span></label>
               {r.id in declined && <TextArea label={`Reason for rejecting ${r.reference}`} hint="The representative will see this." value={declined[r.id]} onChange={(e) => setDeclined((d) => ({ ...d, [r.id]: e.target.value }))} error={errors[r.id]} />}
             </li>))}</ul></section>}
       </div>

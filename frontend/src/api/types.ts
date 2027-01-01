@@ -46,7 +46,7 @@ export interface Override {
 }
 export interface AiOpinion { score: number; reason: string; model: string; text_sent: boolean; at: string }
 export interface Priority extends RequestSummary {
-  rank: number; priority: number; assessment: Assessment; override: Override | null; ai_opinion: AiOpinion | null; out_of_date: boolean
+  description: string; rank: number; priority: number; assessment: Assessment; override: Override | null; ai_opinion: AiOpinion | null; out_of_date: boolean
 }
 export interface PriorityList {
   items: Priority[]; total: number; page: number; size: number; active_version: string; waiting_ids: number[]

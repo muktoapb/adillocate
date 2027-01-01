@@ -5,7 +5,10 @@ import { type ApiError, api } from '../api/client'
 import { useAction, useLoad } from '../api/hooks'
 import type { FileInfo, Reference, RequestDetail } from '../api/types'
 import { Page } from '../components/Page'
+import { Scene } from '../components/Scene'
 import { Button, Choices, Dialog, ErrorNotice, FieldError, Load, MoneyField, Notice, Select, TextArea, TextField } from '../components/ui'
+import { useWide } from '../navigation'
+import { categoryTone } from '../tone'
 import { money, number, parseMoney, time, URGENCY } from '../format'
 import { parsePeople, useDraft } from './useDraft'
 
@@ -24,6 +27,7 @@ export function RequestForm() {
   const submitKey = useRef(crypto.randomUUID())
   const file = useRef<HTMLInputElement>(null)
   const top = useRef<HTMLHeadingElement>(null)
+  const wide = useWide()
   const sending = useAction()
   const upload = useAction()
   const removing = useAction()
@@ -60,7 +64,7 @@ export function RequestForm() {
       if (!saved) return
       const done = await api<RequestDetail>(`/requests/${saved.id}/submit`, 'POST', { version: saved.version, submit_key: submitKey.current })
       draft.forget()
-      navigate(`/requests/${done.id}`, { state: { sent: true } })
+      navigate(`/requests/${done.id}`, { replace: true, state: { sent: true } })
     })
   }
   const addFile = (chosen: File | undefined) => {
@@ -83,7 +87,7 @@ export function RequestForm() {
   const deleteDraft = () => removing.run(async () => {
     if (server) await api(`/requests/${server.id}`, 'DELETE')
     draft.forget()
-    navigate('/requests')
+    navigate('/requests', { replace: true })
   })
 
   const files = server?.attachments ?? []
@@ -100,16 +104,16 @@ export function RequestForm() {
   ]
   if (draft.loadError) return <Page title="New request"><Load from={{ data: null, error: draft.loadError, loading: false, reload: draft.reload, set: () => {} }}>{() => null}</Load></Page>
   return (
-    <Page title={server?.title || 'New request'}
-      action={<Button kind="quiet" icon={Trash2} onClick={() => setDeleting(true)}>Delete draft</Button>}>
+    <Page title={server?.title || 'New request'} back="/requests" tone={f.category_id && reference.data ? categoryTone(name(reference.data.categories, f.category_id)) : undefined}>
       <ol className="steps" aria-label="Steps">
-        {STEPS.map((s, n) => <li key={s} className={n < step ? 'done' : ''} aria-current={n === step ? 'step' : undefined}><b aria-hidden>{n + 1}</b>{s}</li>)}
+        {STEPS.map((s, n) => <li key={s} className={n < step ? 'done' : ''} aria-current={n === step ? 'step' : undefined}>{s}</li>)}
       </ol>
       {draft.restored && !draft.saveError && <Notice>We restored changes that were kept on this device.</Notice>}
       {draft.saveError && <SaveProblem error={draft.saveError} retry={draft.save} latest={draft.discardLocal} />}
       <Load from={{ ...reference, data: draft.ready ? reference.data : null }}>
         {(lists) => (
-          <form className="panel stack stack-6" style={{ maxWidth: 760 }} noValidate onSubmit={(e) => { e.preventDefault(); step === 3 ? send() : next() }}>
+          <div className="with-preview">
+          <form className="panel stack stack-6 narrow-form" noValidate onSubmit={(e) => { e.preventDefault(); step === 3 ? send() : next() }}>
             <h2 ref={top} tabIndex={-1} style={{ outline: 'none' }}>{STEPS[step]}</h2>
             {step === 0 && <>
               <TextField label="Title" hint="Say what is needed and where, such as “Repair the drain on Jalan Melur”." maxLength={120} value={f.title} onChange={(e) => change({ title: e.target.value })} onBlur={leave('title')} error={show('title')} />
@@ -155,13 +159,29 @@ export function RequestForm() {
               {sending.error && <ErrorNotice error={sending.error} />}
             </>}
             <div className="row between">
-              <div className="row phone-full" style={{ flex: '1 1 auto' }}>
+              <div className="dock">
+                {step > 0 && <Button kind="secondary" onClick={() => go(step - 1)}>Previous step</Button>}
                 <Button type="submit" busy={sending.busy}>{step === 3 ? (sending.busy ? 'Sending request' : 'Send request') : 'Continue'}</Button>
-                {step > 0 && <Button kind="secondary" onClick={() => go(step - 1)}>Back</Button>}
               </div>
               <span className="caption" role="status">{savedText}</span>
+              <Button kind="quiet" icon={Trash2} onClick={() => setDeleting(true)}>Delete draft</Button>
             </div>
           </form>
+          {/* The card officers will see, filled in while the person types. It repeats the form, so screen readers skip it. */}
+          {wide && (
+            <div className="preview" aria-hidden>
+              <h2>How officers will see it</h2>
+              <div className="card">
+                <div className="row"><span className="card-tag" style={{ background: 'var(--page)' }}>{f.category_id ? name(lists.categories, f.category_id) : 'Category'}</span></div>
+                <h2 className={f.title.length > 60 ? 'long' : ''}>{f.title.trim() || 'Your title'}</h2>
+                <Scene category={f.category_id ? name(lists.categories, f.category_id) : undefined} />
+                <dl className="card-facts">
+                  <div><dt>Cost</dt><dd>{typeof cost === 'number' ? money(cost) : 'RM'}</dd></div><div><dt>People affected</dt><dd>{typeof people === 'number' ? number(people) : '0'}</dd></div>
+                  <div><dt>Neighbourhood</dt><dd>{f.neighbourhood_id ? name(lists.neighbourhoods, f.neighbourhood_id) : 'Where'}</dd></div>
+                </dl>
+              </div>
+            </div>)}
+          </div>
         )}
       </Load>
       <Dialog open={deleting} title="Delete this draft?" onClose={() => setDeleting(false)}>

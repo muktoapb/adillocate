@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.errors import AppError, field_error, not_found
 from app.models import AiOpinion, Neighbourhood, PriorityAssessment, PriorityOverride, Request, ScoringVersion, Status
-from app.routes.requests import summary
+from app.routes.requests import COMMON_SORTS, CommonSort, matches, summary
 from app.security import CurrentUser, officer
 from app.services import ai, scoring
 from app.services.lifecycle import clear_score, lock, move, record
@@ -199,22 +199,36 @@ def outdated(db: Session, version: ScoringVersion) -> ColumnElement[bool]:
     return or_(a.method != "ai", a.ai_model != model, a.inputs != now)
 
 
+PRIORITY_SORTS = COMMON_SORTS | {
+    "priority": (Request.priority.desc(), Request.id), "priority_low": (Request.priority, Request.id.desc()),
+}
+
+
 @router.get("/priorities")
 def ranked(
+    q: Annotated[str, Query(max_length=100)] = "",
+    sort: CommonSort | Literal["priority", "priority_low"] = "priority",
     neighbourhood_id: int | None = None, category_id: int | None = None,
     page: Annotated[int, Query(ge=1, le=100_000)] = 1, size: Annotated[int, Query(ge=1, le=100)] = 20,
     _: CurrentUser = Depends(officer), db: Session = Depends(get_db),
 ):
     where = [Request.status == Status.decision_pending, Request.current_assessment_id.is_not(None)]
+    # The rank counts every scored request, so searching, filtering or sorting never changes it.
+    places = select(
+        Request.id, func.row_number().over(order_by=(Request.priority.desc(), Request.id)).label("rank")
+    ).where(*where).subquery()
+    if q.strip():
+        where.append(matches(q))
     if neighbourhood_id is not None:
         where.append(Request.neighbourhood_id == neighbourhood_id)
     if category_id is not None:
         where.append(Request.category_id == category_id)
     total = db.scalar(select(func.count()).select_from(Request).where(*where))
-    rows = db.scalars(
-        select(Request).where(*where).order_by(Request.priority.desc(), Request.id)
-        .limit(size).offset((page - 1) * size)
+    found = db.execute(
+        select(Request, places.c.rank).join(places, places.c.id == Request.id).where(*where)
+        .order_by(*PRIORITY_SORTS[sort]).limit(size).offset((page - 1) * size)
     ).all()
+    rows = [r for r, _ in found]
     ids = [r.current_assessment_id for r in rows]
     assessments = {a.id: a for a in db.scalars(select(PriorityAssessment).where(PriorityAssessment.id.in_(ids)))}
     latest = {
@@ -236,11 +250,11 @@ def ranked(
     ).all()
     outdated_ids = set(old)
     items = []
-    for rank, r in enumerate(rows, (page - 1) * size + 1):
+    for r, rank in found:
         a = assessments[r.current_assessment_id]
         o = latest.get(a.id)
         items.append(summary(r) | {
-            "rank": rank, "priority": r.priority, "assessment": assessment_json(a),
+            "description": r.description, "rank": rank, "priority": r.priority, "assessment": assessment_json(a),
             "override": o and override_json(o),
             "ai_opinion": opinion_json(opinions[a.id]) if a.id in opinions else None,
             "out_of_date": r.id in outdated_ids,
